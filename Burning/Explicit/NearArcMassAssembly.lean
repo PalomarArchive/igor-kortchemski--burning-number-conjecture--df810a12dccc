@@ -1,0 +1,149 @@
+module
+
+public import Burning.Explicit.CoreArcInterior
+public import Burning.Explicit.PriceSlack
+
+public section
+
+namespace Burning.CoreArcGeometry.FiniteArcGraftData
+
+open Set Metric MeasureTheory BGW.ContinuumTrees
+open RealTree (segment mem_segment_iff)
+open scoped ENNReal
+
+variable {X ι : Type*} [MetricSpace X] [CompactSpace X]
+variable [MeasurableSpace X] [BorelSpace X]
+variable [Fintype ι] {S : Set X} {v w : X}
+
+omit [MetricSpace X] [CompactSpace X] [BorelSpace X] in
+private theorem add_toReal_of_disjoint {μ : Measure X} {A B : Set X}
+    (hAB : Disjoint A B) (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
+    (μ (A ∪ B)).toReal = (μ A).toReal + (μ B).toReal := by
+  rw [measure_union hAB hB, ENNReal.toReal_add hAfin hBfin]
+
+/-- The two endpoint cells and the intervening region partition the whole
+subtree. This decomposition counts each endpoint atom in its own cell. -/
+theorem endpoint_interior_toReal_decomposition (h : TreeMetric X)
+    (hS : IsCompact S) (hvw : v ≠ w) (μ : Measure X) (hfin : μ S ≠ ∞) :
+    (μ S).toReal =
+      (μ (S \ treeDirection S v w)).toReal +
+      (μ (S \ treeDirection S w v)).toReal +
+      (μ (treeDirection S v w ∩ treeDirection S w v)).toReal := by
+  let A := S \ treeDirection S v w
+  let B := S \ treeDirection S w v
+  let U := A ∪ B
+  have hAS : A ⊆ S := sdiff_subset
+  have hBS : B ⊆ S := sdiff_subset
+  have hUS : U ⊆ S := union_subset hAS hBS
+  have hBm : MeasurableSet B := (isCompact_compl_treeDirection hS w v).isClosed.measurableSet
+  have hUm : MeasurableSet U :=
+    (isCompact_compl_treeDirection hS v w).isClosed.measurableSet.union hBm
+  have hf {C : Set X} (hCS : C ⊆ S) : μ C ≠ ∞ :=
+    ne_top_of_le_ne_top hfin (measure_mono hCS)
+  rw [interior_eq_sdiff_endpointCells]
+  change (μ S).toReal = (μ A).toReal + (μ B).toReal + (μ (S \ U)).toReal
+  calc
+    (μ S).toReal = (μ (U ∪ (S \ U))).toReal := by rw [union_sdiff_cancel hUS]
+    _ = (μ U).toReal + (μ (S \ U)).toReal :=
+      add_toReal_of_disjoint disjoint_sdiff_right (hS.isClosed.measurableSet.diff hUm)
+        (hf hUS) (hf sdiff_subset)
+    _ = _ := by
+      rw [show (μ U).toReal = _ from
+        add_toReal_of_disjoint (disjoint_endpointCells h hvw) hBm (hf hAS) (hf hBS)]
+
+variable (d : FiniteArcGraftData S (segment v w) ι)
+
+/-- The skeletal length of the interior region is the length of the arc
+plus the sum of the lengths of its open grafts. -/
+theorem interior_length_decomposition (h : TreeMetric X)
+    (hfin : RealTree.lengthMeasure X S ≠ ∞) :
+    (RealTree.lengthMeasure X (treeDirection S v w ∩ treeDirection S w v)).toReal =
+      dist v w + ∑ i ∈ d.interiorIndices, d.ell i := by
+  classical
+  let μ := RealTree.lengthMeasure X
+  let A := openArc v w
+  let s := d.interiorIndices
+  let B := ⋃ i ∈ s, d.openBranch i
+  have hAS : A ⊆ S := by
+    intro x hx
+    rw [d.cover]
+    exact Or.inl (mem_openArc.mp hx).1
+  have hBS : B ⊆ S := by
+    intro x hx
+    obtain ⟨i, _, hi⟩ := mem_iUnion₂.mp hx
+    exact d.openBranch_subset i hi
+  have hf {C : Set X} (hCS : C ⊆ S) : μ C ≠ ∞ :=
+    ne_top_of_le_ne_top hfin (measure_mono hCS)
+  have hAB : Disjoint A B := by
+    refine disjoint_left.mpr fun x hx hxB => ?_
+    obtain ⟨i, _, hi⟩ := mem_iUnion₂.mp hxB
+    exact disjoint_left.mp (d.disjoint_arc_openBranch i) (mem_openArc.mp hx).1 hi
+  have hBm : MeasurableSet B := s.measurableSet_biUnion (fun i _ => d.measurable_openBranch i)
+  have hB : (μ B).toReal = ∑ i ∈ s, d.ell i := by
+    have hdis : Set.PairwiseDisjoint (s : Set ι) d.openBranch :=
+      fun _ _ _ _ hij => d.openBranch_pairwise hij
+    change (μ (⋃ i ∈ s, d.openBranch i)).toReal = _
+    rw [measure_biUnion_finset hdis (fun i _ => d.measurable_openBranch i),
+      ENNReal.toReal_sum (fun i _ => hf (d.openBranch_subset i))]
+    exact Finset.sum_congr rfl fun i _ => d.toReal_length_openBranch h i
+  have hA : (μ A).toReal = dist v w := by
+    have ht : μ ({v, w} : Set X) = 0 :=
+      measure_union_null (skeletal_length_singleton h v) (skeletal_length_singleton h w)
+    have he : A = segment v w \ ({v, w} : Set X) := by
+      ext x
+      change x ∈ openArc v w ↔ x ∈ segment v w \ ({v, w} : Set X)
+      simp [mem_openArc, not_or]
+    rw [he, measure_sdiff_null ht,
+      RealTree.lengthMeasure_segment h.1 (((treeMetric_iff X).mp h) v w).1,
+      ENNReal.toReal_ofReal dist_nonneg]
+  rw [d.interior_decomposition h]
+  change (μ (A ∪ B)).toReal = dist v w + ∑ i ∈ s, d.ell i
+  rw [add_toReal_of_disjoint hAB hBm (hf hAS) (hf hBS), hA, hB]
+
+/-- Deleting the two endpoint cells preserves the length-minus-defect lower
+bound on mass in the intervening region. -/
+theorem interior_mass_lower (h : TreeMetric X) (σ : Measure X) [IsFiniteMeasure σ]
+    (hS : IsCompact S) (hSconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
+    {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L)
+    (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
+    (hv : v ∈ lengthCore S L) (hw : w ∈ lengthCore S L) (hvw : v ≠ w) :
+    dist v w + (∑ i ∈ d.interiorIndices, d.ell i) - δ ≤
+      (σ (treeDirection S v w ∩ treeDirection S w v)).toReal := by
+  let μ := RealTree.lengthMeasure X
+  have hfin : μ S ≠ ∞ := by rw [hL]; exact ENNReal.ofReal_ne_top
+  have hlen := endpoint_interior_toReal_decomposition h hS hvw μ hfin
+  have hM := endpoint_interior_toReal_decomposition h hS hvw σ (measure_ne_top σ S)
+  have hA := endpointCell_mass_le_length h σ hS hSconv hL h2 hbound hv hw.1
+  have hB := endpointCell_mass_le_length h σ hS hSconv hL h2 hbound hw hv.1
+  have hI := d.interior_length_decomposition h hfin
+  rw [hL, ENNReal.toReal_ofReal (by linarith : 0 ≤ L)] at hlen
+  linarith only [hlen, hM, hA, hB, hI, hmass]
+
+omit [CompactSpace X] in
+/-- The open arc and its grafts of length at most one half fit in the
+midpoint ball with radius `(1 + hArc) / 2`. -/
+theorem short_grafts_subset_midpoint_ball (h : TreeMetric X)
+    {hArc : ℝ} (hu : dist v w ≤ hArc) :
+    ∃ c ∈ segment v w, (openArc v w ∪ ⋃ i ∈ d.interiorIndices.filter
+      (fun i => ¬(1 / 2 : ℝ) < d.ell i), d.openBranch i) ⊆ closedBall c ((1 + hArc) / 2) := by
+  classical
+  obtain ⟨c, hvc, hcw⟩ := h.2 v w
+  have hc : c ∈ segment v w := mem_segment_iff.mpr (by linarith)
+  have hclose {x : X} (hx : x ∈ segment v w) : dist x c ≤ dist v w / 2 := by
+    have hxsum := mem_segment_iff.mp hx
+    have hfour := h.1 v w x c
+    rw [dist_comm w c, hvc, hcw] at hfour
+    rcases le_max_iff.mp hfour with hfour | hfour <;>
+      linarith only [hfour, hxsum, dist_comm w x, dist_nonneg (x := v) (y := x),
+        dist_nonneg (x := x) (y := w)]
+  refine ⟨c, hc, fun x hx => mem_closedBall.mpr ?_⟩
+  rcases hx with hx | hx
+  · have := hclose (mem_openArc.mp hx).1
+    linarith
+  obtain ⟨i, hi, hx⟩ := mem_iUnion₂.mp hx
+  have hheight : dist x (d.base i) ≤ (1 / 2 : ℝ) :=
+    ((d.height_bound i x hx.1).trans (d.height_le_ell i)).trans
+      (le_of_not_gt (Finset.mem_filter.mp hi).2)
+  linarith only [dist_triangle x (d.base i) c, hheight, hclose (d.base_mem_arc i), hu]
+
+end Burning.CoreArcGeometry.FiniteArcGraftData
