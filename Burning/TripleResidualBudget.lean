@@ -24,9 +24,9 @@ variable [Fintype I] [DecidableEq I]
 
 /-- The unmatched sites cannot be compact-triple-free after the small
 collection of matched pairs and excluded tips has been isolated. -/
-theorem false_of_isolated_regions {mark : I → X} {R ρ P k H : ℝ}
+theorem false_of_isolated_regions_of_rank_bound {mark : I → X} {R ρ P k H : ℝ}
     (h : TreeMetric X) (hP : 0 < P) (hρ : 0 ≤ ρ) (hρR : ρ ≤ R + 3 * P / 2)
-    (hRρ : ρ < 2 * R) (hk : 100 ≤ k) (hH : H ≤ k / 10^30)
+    (hRρ : ρ < 2 * R) (hk : 100 ≤ k) (hH : H ≤ k / 10^12)
     (hcard : k - H ≤ (Fintype.card I : ℝ))
     (hsep : ∀ ⦃i j : I⦄, i ≠ j → 2 * R < dist (mark i) (mark j))
     (hlen : (RealTree.lengthMeasure X (indexedTreeSpan mark)).toReal - (Fintype.card I : ℝ) * ρ ≤
@@ -70,11 +70,11 @@ theorem false_of_isolated_regions {mark : I → X} {R ρ P k H : ℝ}
   have hpu : 0 ≤ 2 * P * u := by positivity
   have hv0 : 0 ≤ V := by linarith
   have hV : V < P * k / 90 := by
-    have hfm : (f : ℝ) < 7000 * (k / 10^30) := hf.trans_le
+    have hfm : (f : ℝ) < 7000 * (k / 10^12) := hf.trans_le
       (mul_le_mul_of_nonneg_left hH (by norm_num : (0 : ℝ) ≤ 7000))
     have hh := mul_lt_mul_of_pos_left hfm hP
     dsimp only [V]
-    have hh' : P * (f : ℝ) < (7000 / (10 : ℝ)^30) * (P * k) := by
+    have hh' : P * (f : ℝ) < (7000 / (10 : ℝ)^12) * (P * k) := by
       apply hh.trans_eq
       ring
     have hpk : 0 < P * k := mul_pos hP (by linarith)
@@ -92,5 +92,28 @@ theorem false_of_isolated_regions {mark : I → X} {R ρ P k H : ℝ}
       linarith
     linarith
   exact TripleSelection.selection_numerical_contradiction hP (by linarith) hV hlarge hc
+
+/-- The residual length contradiction at the scale used in the eventual proof. -/
+theorem false_of_isolated_regions {mark : I → X} {R ρ P k H : ℝ}
+    (h : TreeMetric X) (hP : 0 < P) (hρ : 0 ≤ ρ) (hρR : ρ ≤ R + 3 * P / 2)
+    (hRρ : ρ < 2 * R) (hk : 100 ≤ k) (hH : H ≤ k / 10^30)
+    (hcard : k - H ≤ (Fintype.card I : ℝ))
+    (hsep : ∀ ⦃i j : I⦄, i ≠ j → 2 * R < dist (mark i) (mark j))
+    (hlen : (RealTree.lengthMeasure X (indexedTreeSpan mark)).toReal - (Fintype.card I : ℝ) * ρ ≤
+      P * k / 100)
+    (unmatched : Finset I) {u f : ℕ}
+    (hcount : Fintype.card I = 2 * u + f + unmatched.card) (hf : (f : ℝ) < 7000 * H)
+    (hu_sep : (↑unmatched : Set I).Pairwise fun i j => 2 * ρ < dist (mark i) (mark j))
+    {Q : Set X} (hQ : Q ⊆ indexedTreeSpan mark) (hQmeas : MeasurableSet Q)
+    (hQfar : ∀ i ∈ unmatched, ∀ x ∈ Q, R + 7 * P < dist (mark i) x)
+    (hQlen : (2 * (u : ℝ) + f) * ρ + 2 * P * u - 9 * P * f ≤
+      (RealTree.lengthMeasure X Q).toReal)
+    (hfree : ∀ g : Finset I, g ⊆ unmatched → g.card = 3 → ¬ CompactGroup mark ρ P g) : False := by
+  have hscale : H ≤ k / 10^12 := by
+    refine hH.trans ?_
+    norm_num
+    linarith only [hk]
+  exact false_of_isolated_regions_of_rank_bound h hP hρ hρR hRρ hk hscale hcard
+    hsep hlen unmatched hcount hf hu_sep hQ hQmeas hQfar hQlen hfree
 
 end Burning.TripleSelectionGeometry

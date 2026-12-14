@@ -37,16 +37,16 @@ theorem not_pairGroup_of_beta_eq_zero {mark : I → X} {R ρ P beta : ℝ}
 
 /-- Select exactly `n + H` pairwise-disjoint triples of one kind, avoiding the
 initial exclusions.  Here `n = 1000 * H`, as in the numerical allocation. -/
-theorem exists_disjoint_homogeneous_triples (tree : TreeMetric X) (mark : I → X)
+theorem exists_disjoint_homogeneous_triples_of_rank_bound (tree : TreeMetric X) (mark : I → X)
     {R ρ P k : ℝ} {n H : ℕ} (hn : n = 1000 * H)
     (hP : 0 < P) (hρ : 0 ≤ ρ) (hρR : ρ ≤ R + 3 * P / 2)
     (hRρ : ρ < 2 * R) (h7P : 7 * P ≤ R)
-    (hk : 100 ≤ k) (hH : (H : ℝ) ≤ k / 10 ^ 30)
+    (hk : 100 ≤ k) (hH : (H : ℝ) ≤ k / 10 ^ 12)
     (hcard : k - H ≤ (Fintype.card I : ℝ))
     (hsep : ∀ ⦃i j : I⦄, i ≠ j → 2 * R < dist (mark i) (mark j))
     (hlen : (RealTree.lengthMeasure X (indexedTreeSpan mark)).toReal -
       (Fintype.card I : ℝ) * ρ ≤ P * k / 100)
-    (excluded : Finset I) (hexcluded : excluded.card ≤ 101 * H) :
+    (excluded : Finset I) (hexcluded : excluded.card ≤ 102 * H) :
     ∃ selected : Finset (Finset I),
       selected ⊆ (Finset.univ \ excluded).powersetCard 3 ∧
       (selected : Set (Finset I)).PairwiseDisjoint id ∧
@@ -170,7 +170,7 @@ theorem exists_disjoint_homogeneous_triples (tree : TreeMetric X) (mark : I → 
   have hthree : 3 ≤ available.card := by
     have hpReal : (available.card : ℝ) + totalExcluded.card = Fintype.card I := by
       exact_mod_cast hpartition
-    have hsmall : (7001 : ℝ) * H ≤ 7001 * k / 10 ^ 30 := by
+    have hsmall : (7001 : ℝ) * H ≤ 7001 * k / 10 ^ 12 := by
       simpa only [mul_div_assoc] using
         (mul_le_mul_of_nonneg_left hH (by norm_num : (0 : ℝ) ≤ 7001))
     norm_num at hsmall
@@ -339,7 +339,31 @@ theorem exists_disjoint_homogeneous_triples (tree : TreeMetric X) (mark : I → 
         (RealTree.lengthMeasure X (IsolatedMatchedRegions.assemblyCarrier M E)).toReal := by
     simpa only [hPairsCard, hExcludedCard] using hQlen
   exfalso
-  exact TripleSelectionGeometry.false_of_isolated_regions tree hP hρ hρR hRρ hk hH hcard
+  exact TripleSelectionGeometry.false_of_isolated_regions_of_rank_bound tree hP hρ hρR hRρ hk hH hcard
     hsep hlen unmatched hcount htotalReal hunmatchedSep hQsub hQmeas hQfar' hQlen' hfree
+
+/-- The original triple selection statement for the eventual covering proof. -/
+theorem exists_disjoint_homogeneous_triples (tree : TreeMetric X) (mark : I → X)
+    {R ρ P k : ℝ} {n H : ℕ} (hn : n = 1000 * H)
+    (hP : 0 < P) (hρ : 0 ≤ ρ) (hρR : ρ ≤ R + 3 * P / 2)
+    (hRρ : ρ < 2 * R) (h7P : 7 * P ≤ R)
+    (hk : 100 ≤ k) (hH : (H : ℝ) ≤ k / 10 ^ 30)
+    (hcard : k - H ≤ (Fintype.card I : ℝ))
+    (hsep : ∀ ⦃i j : I⦄, i ≠ j → 2 * R < dist (mark i) (mark j))
+    (hlen : (RealTree.lengthMeasure X (indexedTreeSpan mark)).toReal -
+      (Fintype.card I : ℝ) * ρ ≤ P * k / 100)
+    (excluded : Finset I) (hexcluded : excluded.card ≤ 101 * H) :
+    ∃ selected : Finset (Finset I),
+      selected ⊆ (Finset.univ \ excluded).powersetCard 3 ∧
+      (selected : Set (Finset I)).PairwiseDisjoint id ∧
+      selected.card = n + H ∧
+      ((∀ g ∈ selected, PairGroup mark R ρ P g) ∨
+        (∀ g ∈ selected, CompactGroup mark ρ P g)) := by
+  have hscale : (H : ℝ) ≤ k / 10 ^ 12 := by
+    refine hH.trans ?_
+    norm_num
+    linarith only [hk]
+  exact exists_disjoint_homogeneous_triples_of_rank_bound tree mark hn hP hρ hρR
+    hRρ h7P hk hscale hcard hsep hlen excluded (by omega)
 
 end Burning.ManyTripleSelection

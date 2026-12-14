@@ -70,22 +70,22 @@ noncomputable def eta : ℝ := 2 * 10 ^ (-18 : ℤ)
 /-- The neighbourhood radius `2.5η`. -/
 noncomputable def radius : ℝ := (5 / 2 : ℝ) * eta
 
-/-- Two-stage deletion of long and then tall branches from a finite family.
-The initial mass/length defect is `δ`; each deleted branch contributes one
- further defect at most `δ`. -/
+/-- Delete long branches, then tall branches. The arc contributes length `u`
+and mass `arcMass`. The initial deficit and the extra deficit from deleting
+each branch are bounded by `δ`. -/
 theorem filtered_mass_lower {ι : Type*} (s : Finset ι)
-    (ell height mass : ι → ℝ) {u L δ z : ℝ}
+    (ell height mass : ι → ℝ) {u arcMass L δ z : ℝ}
     (hδ : 0 < δ) (hz : 0 < z) (hu : 0 ≤ u)
     (hell : ∀ i ∈ s, 0 ≤ ell i)
     (hheight : ∀ i ∈ s, height i ≤ ell i)
     (hlength : ∑ i ∈ s, ell i ≤ L)
-    (hinitial : (∑ i ∈ s, ell i) - δ ≤ ∑ i ∈ s, mass i)
+    (hinitial : u + (∑ i ∈ s, ell i) - δ ≤ arcMass + ∑ i ∈ s, mass i)
     (hmass : ∀ i ∈ s, mass i ≤ ell i + δ)
-    (hshort_mass : u + ∑ i ∈ s.filter (fun i ↦ ¬(1 / 2 : ℝ) < ell i), mass i ≤
+    (hshort_mass : arcMass + ∑ i ∈ s.filter (fun i ↦ ¬(1 / 2 : ℝ) < ell i), mass i ≤
       151 / 100)
     (hfirst_error : (1 + 2 * L) * δ < 49 / 100)
     (htotal_error : (1 + 2 * L + 2 / z) * δ ≤ z) :
-    u - z ≤ u + ∑ i ∈ (s.filter (fun i ↦ ¬(1 / 2 : ℝ) < ell i)).filter
+    u - z ≤ arcMass + ∑ i ∈ (s.filter (fun i ↦ ¬(1 / 2 : ℝ) < ell i)).filter
       (fun i ↦ ¬z < height i), mass i := by
   classical
   let long := s.filter (fun i ↦ (1 / 2 : ℝ) < ell i)
@@ -125,9 +125,8 @@ theorem filtered_mass_lower {ι : Type*} (s : Finset ι)
     have hc : (1 + long.card : ℝ) ≤ 1 + 2 * L := by linarith
     exact (mul_le_mul_of_nonneg_right hc hδ.le).trans_lt hfirst_error
   have hshort_lower : u + (∑ i ∈ short, ell i) - (1 + long.card) * δ ≤
-      u + ∑ i ∈ short, mass i := by
-    dsimp only [long] at hlong_mass ⊢
-    nlinarith
+      arcMass + ∑ i ∈ short, mass i := by
+    nlinarith only [hinitial, hsplitEll, hsplitMass, hlong_mass]
   have hshort_length : u + ∑ i ∈ short, ell i < 2 := by
     linarith
   have htall_card : (tall.card : ℝ) < 2 / z := by
@@ -160,10 +159,11 @@ theorem filtered_mass_lower {ι : Type*} (s : Finset ι)
   have hkept_nonneg : 0 ≤ ∑ i ∈ kept, ell i :=
     Finset.sum_nonneg fun i hi ↦ hell i
       (Finset.mem_of_mem_filter i (Finset.mem_of_mem_filter i hi))
-  change u - z ≤ u + ∑ i ∈ kept, mass i
+  change u - z ≤ arcMass + ∑ i ∈ kept, mass i
   change ((∑ i ∈ tall, mass i) + (∑ i ∈ kept, mass i) =
     ∑ i ∈ short, mass i) at hsplitShortMass
-  nlinarith
+  nlinarith only [hshort_lower, hsplitShortEll, hsplitShortMass, htall_mass, herror,
+    hkept_nonneg]
 
 private theorem toReal_union {X : Type*} [MeasurableSpace X]
     (σ : Measure X) [IsFiniteMeasure σ] {A B : Set X}
@@ -195,7 +195,6 @@ theorem exists_measurable_near_arc {X ι : Type*} [PseudoMetricSpace X]
     (harc : MeasurableSet arc) (hbranch : ∀ i ∈ s, MeasurableSet (branch i))
     (hpair : Set.PairwiseDisjoint (s : Set ι) branch)
     (harc_disj : ∀ i ∈ s, Disjoint arc (branch i))
-    (harc_mass : (σ arc).toReal = u)
     (hinitial : u + (∑ i ∈ s, ell i) - δ ≤
       (σ (arc ∪ ⋃ i ∈ s, branch i)).toReal)
     (hmass : ∀ i ∈ s, (σ (branch i)).toReal ≤ ell i + δ)
@@ -219,7 +218,8 @@ theorem exists_measurable_near_arc {X ι : Type*} [PseudoMetricSpace X]
   have hmeas_kept : MeasurableSet (⋃ i ∈ kept, branch i) :=
     kept.measurableSet_biUnion fun i hi ↦ hbranch i (hkept_s i hi)
   have hdecomp (t : Finset ι) (hts : ∀ i ∈ t, i ∈ s) :
-      (σ (arc ∪ ⋃ i ∈ t, branch i)).toReal = u + ∑ i ∈ t, (σ (branch i)).toReal := by
+      (σ (arc ∪ ⋃ i ∈ t, branch i)).toReal =
+        (σ arc).toReal + ∑ i ∈ t, (σ (branch i)).toReal := by
     have hdisj : Disjoint arc (⋃ i ∈ t, branch i) := by
       apply Set.disjoint_left.mpr
       intro x hxarc hx
@@ -227,16 +227,16 @@ theorem exists_measurable_near_arc {X ι : Type*} [PseudoMetricSpace X]
       obtain ⟨hi, hxbranch⟩ := mem_iUnion.mp hx
       exact Set.disjoint_left.mp (harc_disj i (hts i hi)) hxarc hxbranch
     rw [toReal_union σ hdisj
-      (t.measurableSet_biUnion fun i hi ↦ hbranch i (hts i hi)), harc_mass,
+      (t.measurableSet_biUnion fun i hi ↦ hbranch i (hts i hi)),
       toReal_biUnion σ t branch (fun _ hi _ hj hij ↦ hpair (hts _ hi) (hts _ hj) hij)
       (fun i hi ↦ hbranch i (hts i hi))]
-  have hshort_real : u + ∑ i ∈ short, (σ (branch i)).toReal ≤ 151 / 100 := by
+  have hshort_real : (σ arc).toReal + ∑ i ∈ short, (σ (branch i)).toReal ≤ 151 / 100 := by
     rw [← hdecomp short (fun i hi ↦ Finset.mem_of_mem_filter i hi)]
     exact hshort_mass
   rw [hdecomp s (fun _ hi ↦ hi)] at hinitial
-  have hmass_lower : u - z ≤ u + ∑ i ∈ kept, (σ (branch i)).toReal := by
+  have hmass_lower : u - z ≤ (σ arc).toReal + ∑ i ∈ kept, (σ (branch i)).toReal := by
     exact filtered_mass_lower s ell height (fun i ↦ (σ (branch i)).toReal)
-      hδ hz hu hell hheight hlength (by linarith) hmass hshort_real
+      hδ hz hu hell hheight hlength hinitial hmass hshort_real
       hfirst_error htotal_error
   refine ⟨arc ∪ ⋃ i ∈ kept, branch i, harc.union hmeas_kept, subset_union_left,
     ?_, ?_, ?_⟩
@@ -294,7 +294,6 @@ theorem exists_measurable_near_arc_explicit {X ι : Type*} [PseudoMetricSpace X]
     (harc : MeasurableSet arc) (hbranch : ∀ i ∈ s, MeasurableSet (branch i))
     (hpair : Set.PairwiseDisjoint (s : Set ι) branch)
     (harc_disj : ∀ i ∈ s, Disjoint arc (branch i))
-    (harc_mass : (σ arc).toReal = u)
     (hinitial : u + (∑ i ∈ s, ell i) - δ ≤
       (σ (arc ∪ ⋃ i ∈ s, branch i)).toReal)
     (hmass : ∀ i ∈ s, (σ (branch i)).toReal ≤ ell i + δ)
@@ -315,7 +314,7 @@ theorem exists_measurable_near_arc_explicit {X ι : Type*} [PseudoMetricSpace X]
     exact total_error_budget hL hLmax hδ hδmax
   exact exists_measurable_near_arc σ s branch arc projection interiorArc ell height
     hδ (by norm_num [radius, eta]) hu hell hheight hlength harc hbranch hpair harc_disj
-    harc_mass hinitial hmass hshort_mass hfirst htotal hnear hproject_arc hproject_branch
+    hinitial hmass hshort_mass hfirst htotal hnear hproject_arc hproject_branch
 
 
 end Burning.NearArcMass

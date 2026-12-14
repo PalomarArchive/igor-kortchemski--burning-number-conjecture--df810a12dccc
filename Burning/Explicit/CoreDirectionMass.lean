@@ -7,6 +7,8 @@ module
 
 public import Burning.Explicit.LengthCore
 public import Burning.Geometry.Directions
+public import Burning.FiniteAtomicMass
+public import Burning.MassLengthBridge
 
 @[expose] public section
 
@@ -29,21 +31,44 @@ theorem mass_le_length_of_unit_price {m ℓ F : ℝ} (hℓ : 0 ≤ ℓ) (hF : F 
     _ ≤ ℓ * 1 := mul_le_mul_of_nonneg_left hF hℓ
     _ = ℓ := mul_one ℓ
 
-/-- The abstract consequence of Appendix B's price estimate: every compact
-part of length at least two has mass at most its length. -/
+/-- Every compact subtree of length at least two has mass at most its length. -/
 def CompactSubtreeMassBound [MeasurableSpace X] [BorelSpace X]
     (S : Set X) (σ : Measure X) : Prop :=
-  ∀ C, C ⊆ S → IsCompact C → 2 ≤ (RealTree.lengthMeasure X C).toReal →
+  ∀ C, C ⊆ S → IsCompact C → (∀ x ∈ C, ∀ y ∈ C, segment x y ⊆ C) →
+    2 ≤ (RealTree.lengthMeasure X C).toReal →
     (σ C).toReal ≤ (RealTree.lengthMeasure X C).toReal
 
 /-- Build `CompactSubtreeMassBound` from a unit-radius price estimate. -/
 theorem compactSubtreeMassBound_of_unit_price [MeasurableSpace X] [BorelSpace X]
     {S : Set X} {σ : Measure X} {F : ℝ} (hF : F ≤ 1)
-    (hprice : ∀ C, C ⊆ S → IsCompact C →
+    (hprice : ∀ C, C ⊆ S → IsCompact C → (∀ x ∈ C, ∀ y ∈ C, segment x y ⊆ C) →
+      2 ≤ (RealTree.lengthMeasure X C).toReal →
       (σ C).toReal * (1 : ℝ) ^ 2 ≤ (RealTree.lengthMeasure X C).toReal * F) :
     CompactSubtreeMassBound S σ := by
-  intro C hCS hC _
-  exact mass_le_length_of_unit_price ENNReal.toReal_nonneg hF (hprice C hCS hC)
+  intro C hCS hC hconv hlen
+  exact mass_le_length_of_unit_price ENNReal.toReal_nonneg hF (hprice C hCS hC hconv hlen)
+
+/-- A unit price for a finite measure induces the mass bound on all compact
+subtrees of length at least two. -/
+theorem compactSubtreeMassBound_of_price [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+    (h : TreeMetric X) {S : Set X} (hSfin : RealTree.lengthMeasure X S ≠ ⊤)
+    (σ : Measure X) [IsFiniteMeasure σ] {M : ℝ → ℝ}
+    (hprice : ∀ x ∈ S, ∀ s ∈ Ioo (0 : ℝ) 1, (σ (Metric.closedBall x s)).toReal ≤ M s)
+    (hint : IntegrableOn M (Ioo (0 : ℝ) 1) volume) (hbudget : PriceCalculus.primitive M 1 ≤ 1) :
+    CompactSubtreeMassBound S σ := by
+  refine compactSubtreeMassBound_of_unit_price hbudget ?_
+  intro C hCS hC hconv hlen
+  have hne : C.Nonempty := by
+    by_contra hn
+    rw [Set.not_nonempty_iff_eq_empty.mp hn, measure_empty, ENNReal.toReal_zero] at hlen
+    norm_num at hlen
+  have hCfin : RealTree.lengthMeasure X C ≠ ⊤ :=
+    ne_top_of_le_ne_top hSfin (measure_mono hCS)
+  let : CompactSpace C := isCompact_iff_compactSpace.mp hC
+  let : Nonempty C := hne.to_subtype
+  exact mass_bound_subtree_of_finiteAtomic h hC hne hconv σ
+    (fun x hx s hs => hprice x (hCS hx) s hs) hint (finiteAtomicEstimate (treeMetric_subtype h hconv))
+    hCfin zero_lt_one le_rfl (by simpa using hlen)
 
 namespace CoreDirectionMass
 
@@ -145,6 +170,53 @@ private theorem isCompact_directionUnion [CompactSpace X] [MeasurableSpace X]
   rw [directionUnion_eq_sdiff h]
   apply hS.diff
   exact isOpen_iUnion fun d => isOpen_direction_mem d.1
+
+private theorem segment_closed_directionUnion (h : TreeMetric X) {S : Set X} {p : X}
+    (hS : ∀ x ∈ S, ∀ y ∈ S, segment x y ⊆ S)
+    (J : Set (range (openTreeDirection p))) :
+    ∀ x ∈ directionUnion S p J, ∀ y ∈ directionUnion S p J,
+      segment x y ⊆ directionUnion S p J := by
+  have hroot {x z : X} (hx : x ∈ insert p (⋃ d : J, (d.1 : Set X)))
+      (hz : z ∈ segment p x) : z ∈ insert p (⋃ d : J, (d.1 : Set X)) := by
+    rcases mem_insert_iff.mp hx with hx | hx
+    · subst x
+      have hzz := RealTree.mem_segment_iff.mp hz
+      exact mem_insert_iff.mpr (Or.inl (dist_eq_zero.mp (by
+        linarith [dist_self p, dist_comm p z])))
+    · obtain ⟨d, hxd⟩ := mem_iUnion.mp hx
+      obtain ⟨a, ha⟩ := d.1.property
+      rw [← ha] at hxd
+      have hz' := segment_subset_closedTreeDirection h.1 (mem_insert p _)
+        (mem_insert_of_mem _ hxd) hz
+      rcases mem_insert_iff.mp hz' with hz' | hz'
+      · exact mem_insert_iff.mpr (Or.inl hz')
+      · exact mem_insert_of_mem _ (mem_iUnion.mpr ⟨d, by rwa [← ha]⟩)
+  intro x hx y hy z hz
+  refine ⟨hS x hx.1 y hy.1 hz, ?_⟩
+  rcases segment_subset_union_segments h.1 x y p hz with hleft | hright
+  · exact hroot hx.2 (by rwa [RealTree.segment_comm])
+  · exact hroot hy.2 hright
+
+private theorem segment_closed_compl_direction (h : TreeMetric X) {S : Set X} {p a : X}
+    (hS : ∀ x ∈ S, ∀ y ∈ S, segment x y ⊆ S) :
+    ∀ x ∈ S \ treeDirection S p a, ∀ y ∈ S \ treeDirection S p a,
+      segment x y ⊆ S \ treeDirection S p a := by
+  let u : range (openTreeDirection p) := ⟨openTreeDirection p a, mem_range_self a⟩
+  have heq : directionUnion S p ({u}ᶜ : Set (range (openTreeDirection p))) =
+      S \ treeDirection S p a := by
+    rw [directionUnion_eq_sdiff h]
+    ext x
+    constructor
+    · intro hx
+      exact ⟨hx.1, fun hdir => hx.2 (mem_iUnion.mpr ⟨⟨u, by simp⟩, hdir.2⟩)⟩
+    · intro hx
+      refine ⟨hx.1, ?_⟩
+      intro hz
+      obtain ⟨d, hd⟩ := mem_iUnion.mp hz
+      have he : d.1 = u := by simpa using d.2
+      exact hx.2 ⟨hx.1, by rwa [he] at hd⟩
+  rw [← heq]
+  exact segment_closed_directionUnion h hS _
 
 private theorem directionUnion_eq_singleton_union {S : Set X} {p : X} (hp : p ∈ S)
     (J : Set (range (openTreeDirection p))) :
@@ -260,13 +332,17 @@ The selected directions may form an infinite family; including the base point
 makes their union closed. -/
 theorem exists_lengthCore_direction_grouping [CompactSpace X] [MeasurableSpace X]
     [BorelSpace X] (h : TreeMetric X) {S : Set X} (hS : IsCompact S)
+    (hSconv : ∀ x ∈ S, ∀ y ∈ S, segment x y ⊆ S)
     {L : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h8 : 8 < L)
     (hnull : ∀ x : X, RealTree.lengthMeasure X ({x} : Set X) = 0)
     {p a : X} (hp : p ∈ lengthCore S L) (_ha : a ∈ S) :
     ∃ G C : Set X, IsCompact G ∧ IsCompact C ∧ Disjoint G (treeDirection S p a) ∧
       IsCompact (G ∪ treeDirection S p a) ∧ G ∪ C = S ∧ G ∩ C ⊆ {p} ∧
       2 ≤ (RealTree.lengthMeasure X G).toReal ∧
-      (RealTree.lengthMeasure X G).toReal ≤ L - 2 := by
+      (RealTree.lengthMeasure X G).toReal ≤ L - 2 ∧
+      (∀ x ∈ C, ∀ y ∈ C, segment x y ⊆ C) ∧
+      (∀ x ∈ G ∪ treeDirection S p a, ∀ y ∈ G ∪ treeDirection S p a,
+        segment x y ⊆ G ∪ treeDirection S p a) := by
   classical
   let μ := RealTree.lengthMeasure X
   let U := treeDirection S p a
@@ -396,7 +472,9 @@ theorem exists_lengthCore_direction_grouping [CompactSpace X] [MeasurableSpace X
       (hupper : μ (directionUnion S p J) ≤ ENNReal.ofReal (L - 2)) :
       ∃ G C : Set X, IsCompact G ∧ IsCompact C ∧ Disjoint G U ∧
         IsCompact (G ∪ U) ∧ G ∪ C = S ∧ G ∩ C ⊆ {p} ∧
-        2 ≤ (μ G).toReal ∧ (μ G).toReal ≤ L - 2 := by
+        2 ≤ (μ G).toReal ∧ (μ G).toReal ≤ L - 2 ∧
+        (∀ x ∈ C, ∀ y ∈ C, segment x y ⊆ C) ∧
+        (∀ x ∈ G ∪ U, ∀ y ∈ G ∪ U, segment x y ⊆ G ∪ U) := by
     let G := directionUnion S p J
     let C := directionUnion S p Jᶜ
     have hGfin : μ G ≠ ∞ := length_finite hL inter_subset_left
@@ -406,9 +484,11 @@ theorem exists_lengthCore_direction_grouping [CompactSpace X] [MeasurableSpace X
     rw [ENNReal.toReal_ofReal (by linarith : 0 ≤ L - 2)] at hrealupper
     refine ⟨G, C, isCompact_directionUnion h hS p J,
       isCompact_directionUnion h hS p Jᶜ, hdis J hu, ?_, (hpartition J).1,
-      (hpartition J).2, hreal2, hrealupper⟩
-    rw [hGU J hu]
-    exact isCompact_directionUnion h hS p (insert u J)
+      (hpartition J).2, hreal2, hrealupper, segment_closed_directionUnion h hSconv _, ?_⟩
+    · rw [hGU J hu]
+      exact isCompact_directionUnion h hS p (insert u J)
+    · simp only [G, hGU J hu]
+      exact segment_closed_directionUnion h hSconv _
   by_cases hlong : ∃ d, ENNReal.ofReal 2 ≤ q d
   · obtain ⟨d, hd⟩ := hlong
     have hdu : d ≠ u := by
@@ -453,7 +533,8 @@ theorem exists_lengthCore_direction_grouping [CompactSpace X] [MeasurableSpace X
 complementary rooted subtree is `C`; intersections with it are contained in
 the attachment singleton. -/
 theorem direction_mass_bounds_of_grouping [CompactSpace X] [MeasurableSpace X]
-    [BorelSpace X] (σ : Measure X) [IsFiniteMeasure σ] {S : Set X} (hS : IsCompact S)
+    [BorelSpace X] (h : TreeMetric X) (σ : Measure X) [IsFiniteMeasure σ]
+    {S : Set X} (hS : IsCompact S) (hSconv : ∀ x ∈ S, ∀ y ∈ S, segment x y ⊆ S)
     {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (_hδ : 0 ≤ δ)
     (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
     (hnull : ∀ x : X, RealTree.lengthMeasure X ({x} : Set X) = 0)
@@ -462,7 +543,10 @@ theorem direction_mass_bounds_of_grouping [CompactSpace X] [MeasurableSpace X]
     (hdis : Disjoint G (treeDirection S p a)) (hGU : IsCompact (G ∪ treeDirection S p a))
     (hunion : G ∪ C = S) (hinter : G ∩ C ⊆ {p})
     (hG2 : 2 ≤ (RealTree.lengthMeasure X G).toReal)
-    (hGL : (RealTree.lengthMeasure X G).toReal ≤ L - 2) :
+    (hGL : (RealTree.lengthMeasure X G).toReal ≤ L - 2)
+    (hCconv : ∀ x ∈ C, ∀ y ∈ C, segment x y ⊆ C)
+    (hGUconv : ∀ x ∈ G ∪ treeDirection S p a, ∀ y ∈ G ∪ treeDirection S p a,
+      segment x y ⊆ G ∪ treeDirection S p a) :
     (RealTree.lengthMeasure X (treeDirection S p a)).toReal - δ ≤
         (σ (treeDirection S p a)).toReal ∧
       (σ (treeDirection S p a)).toReal ≤
@@ -492,7 +576,8 @@ theorem direction_mass_bounds_of_grouping [CompactSpace X] [MeasurableSpace X]
     have hreal := (ENNReal.toReal_le_toReal hUfin ENNReal.ofReal_ne_top).mpr hle
     simpa only [ENNReal.toReal_ofReal (by linarith [hG2, hGL] : 0 ≤ L - 2)] using hreal
   have hD2 : 2 ≤ (μ D).toReal := by linarith
-  have hDmass : (σ D).toReal ≤ (μ D).toReal := hbound D hDS hD hD2
+  have hDmass : (σ D).toReal ≤ (μ D).toReal :=
+    hbound D hDS hD (segment_closed_compl_direction h hSconv) hD2
   have hmassUD : (σ U).toReal + (σ D).toReal = (σ S).toReal := by
     have hadd := toReal_add_of_disjoint σ hD.isClosed.measurableSet
       (disjoint_sdiff_right : Disjoint U D) (measure_ne_top σ U) (measure_ne_top σ D)
@@ -507,7 +592,7 @@ theorem direction_mass_bounds_of_grouping [CompactSpace X] [MeasurableSpace X]
     exact hadd
   have hC2 : 2 ≤ (μ C).toReal := by linarith
   have hCS : C ⊆ S := hunion ▸ subset_union_right
-  have hCmass : (σ C).toReal ≤ (μ C).toReal := hbound C hCS hC hC2
+  have hCmass : (σ C).toReal ≤ (μ C).toReal := hbound C hCS hC hCconv hC2
   have hmassGC : (σ S).toReal ≤ (σ G).toReal + (σ C).toReal := by
     have hadd := toReal_add_measure_add_inter σ hC.isClosed.measurableSet
       (measure_ne_top σ G) (measure_ne_top σ C) (measure_ne_top σ (G ∩ C))
@@ -523,7 +608,7 @@ theorem direction_mass_bounds_of_grouping [CompactSpace X] [MeasurableSpace X]
     exact hG2.trans (le_add_of_nonneg_right ENNReal.toReal_nonneg)
   have hGUS : G ∪ U ⊆ S := union_subset (hunion ▸ subset_union_left) hUS
   have hGUmass : (σ (G ∪ U)).toReal ≤ (μ (G ∪ U)).toReal :=
-    hbound (G ∪ U) hGUS hGU hGU2
+    hbound (G ∪ U) hGUS hGU hGUconv hGU2
   have hmassGU : (σ (G ∪ U)).toReal = (σ G).toReal + (σ U).toReal := by
     apply toReal_add_of_disjoint σ hUmeas hdis (measure_ne_top σ G) (measure_ne_top σ U)
   refine ⟨lower, ?_⟩
@@ -535,7 +620,8 @@ theorem direction_mass_bounds_of_grouping [CompactSpace X] [MeasurableSpace X]
 arc length, including a direction exterior to the core. -/
 theorem lengthCore_direction_mass_bounds [CompactSpace X] [MeasurableSpace X]
     [BorelSpace X] (h : TreeMetric X) (σ : Measure X) [IsFiniteMeasure σ]
-    {S : Set X} (hS : IsCompact S) {L δ : ℝ}
+    {S : Set X} (hS : IsCompact S) (hSconv : ∀ x ∈ S, ∀ y ∈ S, segment x y ⊆ S)
+    {L δ : ℝ}
     (hL : RealTree.lengthMeasure X S = .ofReal L) (h8 : 8 < L) (hδ : 0 ≤ δ)
     (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
     (hnull : ∀ x : X, RealTree.lengthMeasure X ({x} : Set X) = 0)
@@ -544,10 +630,10 @@ theorem lengthCore_direction_mass_bounds [CompactSpace X] [MeasurableSpace X]
         (σ (treeDirection S p a)).toReal ∧
       (σ (treeDirection S p a)).toReal ≤
         (RealTree.lengthMeasure X (treeDirection S p a)).toReal + δ := by
-  obtain ⟨G, C, hG, hC, hdis, hGU, hunion, hinter, hG2, hGL⟩ :=
-    exists_lengthCore_direction_grouping h hS hL h8 hnull hp ha
-  exact direction_mass_bounds_of_grouping σ hS hL hδ hmass hbound hnull hp ha
-    G C hG hC hdis hGU hunion hinter hG2 hGL
+  obtain ⟨G, C, hG, hC, hdis, hGU, hunion, hinter, hG2, hGL, hCconv, hGUconv⟩ :=
+    exists_lengthCore_direction_grouping h hS hSconv hL h8 hnull hp ha
+  exact direction_mass_bounds_of_grouping h σ hS hSconv hL hδ hmass hbound hnull hp ha
+    G C hG hC hdis hGU hunion hinter hG2 hGL hCconv hGUconv
 
 end CoreDirectionMass
 

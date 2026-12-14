@@ -1,6 +1,7 @@
 module
 
 public import Burning.InitialGroupAllocation
+public import Burning.Explicit.PackingTripleSupply
 public import Burning.ManyFinish
 
 public section
@@ -107,9 +108,9 @@ private theorem tripleSites_perm (g : Fin 3 ↪ I) (perm : Equiv.Perm (Fin 3)) :
   simp only [mem_tripleSites, Function.Embedding.trans_apply, Equiv.coe_toEmbedding]
   exact ⟨fun ⟨j, h⟩ => ⟨perm j, h⟩, fun ⟨j, h⟩ => ⟨perm.symm j, by simpa using h⟩⟩
 
-private theorem orient_compact (s : SeparationThresholds.Input) (d : I → I → ℝ)
-    (charge : I → ℝ) {P beta : ℝ} (g : Fin 3 ↪ I) (hFit : TripleFits s d P beta true g) :
-    ∃ o : Fin 3 ↪ I, tripleSites o = tripleSites g ∧ TripleFits s d P beta true o ∧
+private theorem orient_compact (RStar : ℝ) (d : I → I → ℝ)
+    (charge : I → ℝ) {P beta : ℝ} (g : Fin 3 ↪ I) (hFit : PackingTripleSupply.TripleFits RStar d P beta true g) :
+    ∃ o : Fin 3 ↪ I, tripleSites o = tripleSites g ∧ PackingTripleSupply.TripleFits RStar d P beta true o ∧
       charge (o 1) ≤ charge (o 0) ∧ charge (o 2) ≤ charge (o 0) := by
   obtain ⟨i, _, hMax⟩ := (Finset.univ : Finset (Fin 3)).exists_max_image
     (fun j => charge (g j)) ⟨0, Finset.mem_univ _⟩
@@ -124,10 +125,10 @@ private theorem orient_compact (s : SeparationThresholds.Input) (d : I → I →
     rw [h0]
     exact hMax _ (Finset.mem_univ _)
 
-private theorem orient_pair (s : SeparationThresholds.Input) (d : I → I → ℝ)
+private theorem orient_pair (RStar : ℝ) (d : I → I → ℝ)
     (hSym : ∀ i j, d i j = d j i) (charge : I → ℝ) {P beta : ℝ}
-    (g : Fin 3 ↪ I) (hFit : TripleFits s d P beta false g) :
-    ∃ o : Fin 3 ↪ I, tripleSites o = tripleSites g ∧ TripleFits s d P beta false o ∧
+    (g : Fin 3 ↪ I) (hFit : PackingTripleSupply.TripleFits RStar d P beta false g) :
+    ∃ o : Fin 3 ↪ I, tripleSites o = tripleSites g ∧ PackingTripleSupply.TripleFits RStar d P beta false o ∧
       charge (o 1) ≤ charge (o 0) := by
   by_cases h : charge (g 1) ≤ charge (g 0)
   · exact ⟨g, rfl, hFit, h⟩
@@ -145,13 +146,13 @@ private theorem orient_pair (s : SeparationThresholds.Input) (d : I → I → �
   · rw [h1, h0]
     exact le_of_not_ge h
 
-private theorem compact_criterion (s : SeparationThresholds.Input) (d : I → I → ℝ)
+private theorem compact_criterion (RStar : ℝ) (d : I → I → ℝ)
     (hSym : ∀ i j, d i j = d j i) (charge : I → ℝ) {P beta : ℝ} (t : ℕ) (j : Fin b.triples)
-    (g : Fin 3 ↪ I) (hFit : TripleFits s d P beta true g)
+    (g : Fin 3 ↪ I) (hFit : PackingTripleSupply.TripleFits RStar d P beta true g)
     (hOrder₁ : charge (g 1) ≤ charge (g 0)) (hOrder₂ : charge (g 2) ≤ charge (g 0))
     (hCharge : charge (g 1) + charge (g 2) < compactL beta P)
     (hL : compactL beta P < gamma b.spare t + (b.spare : ℝ) / 2) :
-    ∀ a c, a ≠ c → d (g a) (g c) ≤ 2 * s.RStar +
+    ∀ a c, a ≠ c → d (g a) (g c) ≤ 2 * RStar +
       armCharge (tripleOffset t j) (charge (g a)) (armWidths true j a) +
       armCharge (tripleOffset t j) (charge (g c)) (armWidths true j c) := by
   let θ := tripleOffset t j
@@ -166,7 +167,7 @@ private theorem compact_criterion (s : SeparationThresholds.Input) (d : I → I 
   have d02 := hFit 0 2 (by decide)
   have d12 := hFit 1 2 (by decide)
   refine all_three_pairs (fun i j => hSym (g i) (g j))
-    (cost := p) (B := 2 * s.RStar) (show d (g 0) (g 1) ≤ _ from ?_)
+    (cost := p) (B := 2 * RStar) (show d (g 0) (g 1) ≤ _ from ?_)
     (show d (g 0) (g 2) ≤ _ from ?_) (show d (g 1) (g 2) ≤ _ from ?_)
   · rw [h₀, h₁]
     unfold compactL at h01
@@ -178,13 +179,13 @@ private theorem compact_criterion (s : SeparationThresholds.Input) (d : I → I 
     unfold compactL at h12
     linarith only [h12, d12]
 
-private theorem pair_criterion (s : SeparationThresholds.Input) (d : I → I → ℝ)
+private theorem pair_criterion (RStar : ℝ) (H : ℕ) (d : I → I → ℝ)
     (hSym : ∀ i j, d i j = d j i) (charge : I → ℝ) {P beta : ℝ} (t : ℕ) (j : Fin b.triples)
-    (g : Fin 3 ↪ I) (hFit : TripleFits s d P beta false g)
+    (g : Fin 3 ↪ I) (hFit : PackingTripleSupply.TripleFits RStar d P beta false g)
     (hOrder : charge (g 1) ≤ charge (g 0)) (hB : ∀ i, charge (g i) < 100 * P)
     (hB₀ : 0 ≤ charge (g 0)) (hβ : 0 ≤ beta) (hBeta : beta ≤ gamma b.spare t)
-    (hP : P ≤ 2 * (s.H : ℝ)) (hN : b.triples = 1000 * s.H) :
-    ∀ a c, a ≠ c → d (g a) (g c) ≤ 2 * s.RStar +
+    (hP : P ≤ 2 * (H : ℝ)) (hN : b.triples = 1000 * H) :
+    ∀ a c, a ≠ c → d (g a) (g c) ≤ 2 * RStar +
       armCharge (tripleOffset t j) (charge (g a)) (armWidths false j a) +
       armCharge (tripleOffset t j) (charge (g c)) (armWidths false j c) := by
   let θ := tripleOffset t j
@@ -196,16 +197,16 @@ private theorem pair_criterion (s : SeparationThresholds.Input) (d : I → I →
   have h₂ : p 2 = 2 * ((b.spare : ℝ) + b.triples + j.val) + 1 - charge (g 2) - θ := by
     change effectiveWidth false j 1 - charge (g 2) - θ = _
     rw [effectiveWidth_pair_third]
-  have hN' : (b.triples : ℝ) = 1000 * s.H := by exact_mod_cast hN
-  have hn : (0 : ℝ) ≤ s.H := by positivity
+  have hN' : (b.triples : ℝ) = 1000 * H := by exact_mod_cast hN
+  have hn : (0 : ℝ) ≤ H := by positivity
   have hj : (0 : ℝ) ≤ j.val := by positivity
   have hC : (0 : ℝ) ≤ b.spare := by positivity
-  have h01 : d (g 0) (g 1) ≤ 2 * s.RStar + beta := hFit.1
-  have h02 : d (g 0) (g 2) ≤ 2 * s.RStar + 100 * P := hFit.2.1
-  have h12 : d (g 1) (g 2) ≤ 2 * s.RStar + 100 * P := hFit.2.2
+  have h01 : d (g 0) (g 1) ≤ 2 * RStar + beta := hFit.1
+  have h02 : d (g 0) (g 2) ≤ 2 * RStar + 100 * P := hFit.2.1
+  have h12 : d (g 1) (g 2) ≤ 2 * RStar + 100 * P := hFit.2.2
   unfold gamma at hBeta
   refine all_three_pairs (fun i j => hSym (g i) (g j))
-    (cost := p) (B := 2 * s.RStar) (show d (g 0) (g 1) ≤ _ from ?_)
+    (cost := p) (B := 2 * RStar) (show d (g 0) (g 1) ≤ _ from ?_)
     (show d (g 0) (g 2) ≤ _ from ?_) (show d (g 1) (g 2) ≤ _ from ?_)
   · rw [h₀, h₁]
     unfold θ tripleOffset
@@ -230,25 +231,25 @@ on their new pendant segments. -/
 omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] [Fintype I] [DecidableEq I] [Nonempty I] in
 /-- Distance bounds on the selected triple give an individual charge
 bound at each of its arms. -/
-private theorem charge_lt_of_triple_fit (s : SeparationThresholds.Input) (tip : I → X)
+private theorem charge_lt_of_triple_fit (RStar : ℝ) (tip : I → X)
     (charge : I → ℝ) (hb : ∀ i, 0 ≤ charge i)
-    (hSep : ∀ i j, i ≠ j → 2 * s.RStar < dist (tip i) (tip j))
+    (hSep : ∀ i j, i ≠ j → 2 * RStar < dist (tip i) (tip j))
     {P beta : ℝ} (hP : 0 ≤ P) (hβ : beta ≤ 3 * P) {compact : Bool}
-    (g : Fin 3 ↪ I) (hFit : TripleFits s (chargedTipDistance tip charge) P beta compact g) :
+    (g : Fin 3 ↪ I) (hFit : PackingTripleSupply.TripleFits RStar (chargedTipDistance tip charge) P beta compact g) :
     ∀ i, charge (g i) < 100 * P := by
   let D := chargedTipDistance tip charge
   have hSym (i j : I) : D i j = D j i := by
     unfold D chargedTipDistance
     rw [dist_comm (tip i) (tip j)]
     ring
-  have hBound : ∀ i j, i ≠ j → D (g i) (g j) ≤ 2 * s.RStar + 100 * P := by
+  have hBound : ∀ i j, i ≠ j → D (g i) (g j) ≤ 2 * RStar + 100 * P := by
     cases compact
-    · have h01 : D (g 0) (g 1) ≤ 2 * s.RStar + beta := hFit.1
-      have h02 : D (g 0) (g 2) ≤ 2 * s.RStar + 100 * P := hFit.2.1
-      have h12 : D (g 1) (g 2) ≤ 2 * s.RStar + 100 * P := hFit.2.2
+    · have h01 : D (g 0) (g 1) ≤ 2 * RStar + beta := hFit.1
+      have h02 : D (g 0) (g 2) ≤ 2 * RStar + 100 * P := hFit.2.1
+      have h12 : D (g 1) (g 2) ≤ 2 * RStar + 100 * P := hFit.2.2
       intro i j hne
       have h := all_three_pairs (fun i j => hSym (g i) (g j)) (cost := fun _ => 0)
-        (B := 2 * s.RStar + 100 * P) (show D (g 0) (g 1) ≤ _ from by linarith only [h01, hβ, hP])
+        (B := 2 * RStar + 100 * P) (show D (g 0) (g 1) ≤ _ from by linarith only [h01, hβ, hP])
         (show D (g 0) (g 2) ≤ _ from by simpa using h02)
         (show D (g 1) (g 2) ≤ _ from by simpa using h12) i j hne
       simpa only [add_zero] using h
@@ -265,6 +266,77 @@ private theorem charge_lt_of_triple_fit (s : SeparationThresholds.Input) (tip : 
 /-- Orient the retained triples and cover the unsplit arm of each with its
 actual large label. The remaining arms have the exact effective widths
 implemented by the schedule, including the compact reserve labels. -/
+theorem exists_oriented_retained_covers_at (RStar : ℝ) {H : ℕ}
+    (hH₁ : 1 ≤ H) (hRoom : (6201 : ℝ) * H ≤ RStar)
+    (h : TreeMetric X) {U : Set X} (tip : I → X) (d : CappedTerminalSites tip RStar)
+    (hF : indexedTreeSpan tip ⊆ U) (hU : ∀ a ∈ U, ∀ b ∈ U, segment a b ⊆ U)
+    (hSep : ∀ i j, i ≠ j → 2 * RStar < dist (tip i) (tip j))
+    (charge : I → ℝ) (hb : ∀ i, 0 ≤ charge i)
+    (hOff : ∀ i, RealTree.lengthMeasure X (d.privateTree h U i \ d.stem i) ≤ ENNReal.ofReal (charge i))
+    (hHeight : ∀ i z, z ∈ d.privateTree h U i → dist (d.site i) z ≤ d.stemLength i)
+    (hn : b.triples = 1000 * H) (hC : b.spare ≤ 2 * H) {t : ℕ} (ht : t ≤ H)
+    {P beta : ℝ} (hP₀ : 0 ≤ P) (hP : P ≤ 2 * (H : ℝ)) (hβ₀ : 0 ≤ beta) (hβ : beta ≤ 3 * P)
+    (compact : Bool) (hSlack : if compact then compactL beta P < gamma b.spare t + (b.spare : ℝ) / 2
+      else beta ≤ gamma b.spare t)
+    (triple : Fin b.triples → Fin 3 ↪ I)
+    (hFit : ∀ j, PackingTripleSupply.TripleFits RStar (chargedTipDistance tip charge) P beta compact (triple j)) :
+    ∃ oriented : Fin b.triples → Fin 3 ↪ I,
+      (∀ j, tripleSites (oriented j) = tripleSites (triple j)) ∧
+      ∀ j : Fin b.triples, ∃ c : X,
+        d.privateTree h U (oriented j 0) ⊆ closedBall c (RStar - tripleOffset t j) ∧
+        ∀ a : Fin 2, LengthLE {z ∈ d.privateTree h U (oriented j a.succ) |
+          RStar - tripleOffset t j < dist c z} (effectiveWidth compact j a) := by
+  let : Nonempty X := ⟨tip (Classical.choice ‹Nonempty I›)⟩
+  let D := chargedTipDistance tip charge
+  have hSym (i j : I) : D i j = D j i := by
+    unfold D chargedTipDistance
+    rw [dist_comm (tip i) (tip j)]
+    ring
+  have prepare (j : Fin b.triples) :
+      ∃ g : Fin 3 ↪ I, tripleSites g = tripleSites (triple j) ∧
+        PackingTripleSupply.TripleFits RStar D P beta compact g ∧
+        ∀ i k, i ≠ k → D (g i) (g k) ≤ 2 * RStar +
+          armCharge (tripleOffset t j) (charge (g i)) (armWidths compact j i) +
+          armCharge (tripleOffset t j) (charge (g k)) (armWidths compact j k) := by
+    cases compact
+    · obtain ⟨g, hg, hFit', hOrder⟩ := orient_pair RStar D hSym charge (triple j) (hFit j)
+      have hB := charge_lt_of_triple_fit RStar tip charge hb hSep hP₀ hβ g hFit'
+      exact ⟨g, hg, hFit', pair_criterion RStar H D hSym charge t j g hFit' hOrder hB (hb _) hβ₀ hSlack hP hn⟩
+    · obtain ⟨g, hg, hFit', hOrder₁, hOrder₂⟩ := orient_compact RStar D charge (triple j) (hFit j)
+      have h : D (g 1) (g 2) ≤ 2 * RStar + compactL beta P := by
+        simpa [compactL, add_assoc] using hFit' 1 2 (by decide)
+      have hSmall : charge (g 1) + charge (g 2) < compactL beta P := by
+        unfold D chargedTipDistance at h
+        linarith only [h, hSep _ _ (fun he => (by decide : (1 : Fin 3) ≠ 2) (g.injective he))]
+      exact ⟨g, hg, hFit', compact_criterion RStar D hSym charge t j g hFit' hOrder₁ hOrder₂ hSmall hSlack⟩
+  choose oriented hSame hOriented hCriterion using prepare
+  refine ⟨oriented, hSame, fun j => ?_⟩
+  have hCharge := charge_lt_of_triple_fit RStar tip charge hb hSep hP₀ hβ (oriented j) (hOriented j)
+  let W : ℝ := 5 * (b.triples : ℝ)
+  have hW : 0 ≤ W := by dsimp only [W]; positivity
+  have hWidth (i : Fin 3) (a : ℝ) (he : armWidths compact j i = some a) : 0 ≤ a ∧ a ≤ W := by
+    refine Fin.cases ?_ (fun u => ?_) i he
+    · intro he
+      simp at he
+    · intro he
+      have hh : effectiveWidth compact j u = a := Option.some.inj he
+      rw [← hh]
+      exact effectiveWidth_nonneg_and_le hH₁ hn hC compact j u
+  have hs : 0 ≤ tripleOffset t j := by unfold tripleOffset; positivity
+  have hSize (i : Fin 3) :
+      W + charge (oriented j i) ≤ RStar - tripleOffset t j ∧
+      2 * charge (oriented j i) ≤ RStar - tripleOffset t j := by
+    have hN : (b.triples : ℝ) = 1000 * H := by exact_mod_cast hn
+    have hT : (t : ℝ) ≤ H := by exact_mod_cast ht
+    have hJ : (j.val : ℝ) ≤ b.triples := by exact_mod_cast j.isLt.le
+    have hH : (0 : ℝ) ≤ H := by positivity
+    dsimp only [W, tripleOffset]
+    constructor <;> linarith only [hCharge i, hN, hT, hJ, hRoom, hH, hP]
+  obtain ⟨c, hLarge, hSmall⟩ := d.exists_retained_triple_cover h hF hU hSep (oriented j)
+    charge hb hOff hHeight hs hW hSize (armWidths compact j) hWidth (hCriterion j)
+  exact ⟨c, hLarge 0 rfl, fun a => hSmall a.succ _ rfl⟩
+
+/-- The original retained-triple interface for the eventual covering proof. -/
 theorem exists_oriented_retained_covers (s : SeparationThresholds.Input)
     (h : TreeMetric X) {U : Set X} (tip : I → X) (d : CappedTerminalSites tip s.RStar)
     (hF : indexedTreeSpan tip ⊆ U) (hU : ∀ a ∈ U, ∀ b ∈ U, segment a b ⊆ U)
@@ -284,68 +356,33 @@ theorem exists_oriented_retained_covers (s : SeparationThresholds.Input)
         d.privateTree h U (oriented j 0) ⊆ closedBall c (s.RStar - tripleOffset t j) ∧
         ∀ a : Fin 2, LengthLE {z ∈ d.privateTree h U (oriented j a.succ) |
           s.RStar - tripleOffset t j < dist c z} (effectiveWidth compact j a) := by
-  let : Nonempty X := ⟨tip (Classical.choice ‹Nonempty I›)⟩
-  let D := chargedTipDistance tip charge
-  have hSym (i j : I) : D i j = D j i := by
-    unfold D chargedTipDistance
-    rw [dist_comm (tip i) (tip j)]
-    ring
-  have prepare (j : Fin b.triples) :
-      ∃ g : Fin 3 ↪ I, tripleSites g = tripleSites (triple j) ∧
-        TripleFits s D P beta compact g ∧
-        ∀ i k, i ≠ k → D (g i) (g k) ≤ 2 * s.RStar +
-          armCharge (tripleOffset t j) (charge (g i)) (armWidths compact j i) +
-          armCharge (tripleOffset t j) (charge (g k)) (armWidths compact j k) := by
-    cases compact
-    · obtain ⟨g, hg, hFit', hOrder⟩ := orient_pair s D hSym charge (triple j) (hFit j)
-      have hB := charge_lt_of_triple_fit s tip charge hb hSep hP₀ hβ g hFit'
-      exact ⟨g, hg, hFit', pair_criterion s D hSym charge t j g hFit' hOrder hB (hb _) hβ₀ hSlack hP hn⟩
-    · obtain ⟨g, hg, hFit', hOrder₁, hOrder₂⟩ := orient_compact s D charge (triple j) (hFit j)
-      have h : D (g 1) (g 2) ≤ 2 * s.RStar + compactL beta P := by
-        simpa [compactL, add_assoc] using hFit' 1 2 (by decide)
-      have hSmall : charge (g 1) + charge (g 2) < compactL beta P := by
-        unfold D chargedTipDistance at h
-        linarith only [h, hSep _ _ (fun he => (by decide : (1 : Fin 3) ≠ 2) (g.injective he))]
-      exact ⟨g, hg, hFit', compact_criterion s D hSym charge t j g hFit' hOrder₁ hOrder₂ hSmall hSlack⟩
-  choose oriented hSame hOriented hCriterion using prepare
-  refine ⟨oriented, hSame, fun j => ?_⟩
-  have hCharge := charge_lt_of_triple_fit s tip charge hb hSep hP₀ hβ (oriented j) (hOriented j)
-  let W : ℝ := 5 * (b.triples : ℝ)
-  have hW : 0 ≤ W := by dsimp only [W]; positivity
-  have hWidth (i : Fin 3) (a : ℝ) (he : armWidths compact j i = some a) : 0 ≤ a ∧ a ≤ W := by
-    refine Fin.cases ?_ (fun u => ?_) i he
-    · intro he
-      simp at he
-    · intro he
-      have hh : effectiveWidth compact j u = a := Option.some.inj he
-      rw [← hh]
-      exact effectiveWidth_nonneg_and_le s.one_le_H hn hC compact j u
-  have hs : 0 ≤ tripleOffset t j := by unfold tripleOffset; positivity
-  have hSize (i : Fin 3) :
-      W + charge (oriented j i) ≤ s.RStar - tripleOffset t j ∧
-      2 * charge (oriented j i) ≤ s.RStar - tripleOffset t j := by
-    have hN : (b.triples : ℝ) = 1000 * s.H := by exact_mod_cast hn
-    have hT : (t : ℝ) ≤ s.H := by exact_mod_cast ht
-    have hJ : (j.val : ℝ) ≤ b.triples := by exact_mod_cast j.isLt.le
-    have hScale : (10 ^ 30 : ℝ) * s.H ≤ s.k := by
-      have h := (le_div_iff₀ (by norm_num : (0 : ℝ) < 10 ^ 30)).mp s.H_le_k_real
-      simpa only [mul_comm] using h
-    have hH : (0 : ℝ) ≤ s.H := by positivity
-    dsimp only [W, tripleOffset]
-    constructor <;> linarith only [hCharge i, hN, hT, hJ, hScale, hH, hP, s.half_k_le_RStar]
-  obtain ⟨c, hLarge, hSmall⟩ := d.exists_retained_triple_cover h hF hU hSep (oriented j)
-    charge hb hOff hHeight hs hW hSize (armWidths compact j) hWidth (hCriterion j)
-  exact ⟨c, hLarge 0 rfl, fun a => hSmall a.succ _ rfl⟩
+  have hScale : (10 ^ 30 : ℝ) * s.H ≤ s.k := by
+    have h := (le_div_iff₀ (by norm_num : (0 : ℝ) < 10 ^ 30)).mp s.H_le_k_real
+    simpa only [mul_comm] using h
+  have hRoom : (6201 : ℝ) * s.H ≤ s.RStar := by
+    linarith only [hScale, s.half_k_le_RStar, Nat.cast_nonneg (α := ℝ) s.H]
+  exact exists_oriented_retained_covers_at s.RStar s.one_le_H hRoom h tip d hF hU hSep
+    charge hb hOff hHeight hn hC ht hP₀ hP hβ₀ hβ compact hSlack triple hFit
+
+/-- The V3 packing scale leaves room for the largest retained-arm width,
+its charge, and the offset of the corresponding large ball. -/
+theorem retained_radius_room_v3 (s : PackingThresholds.Input) :
+    (6201 : ℝ) * s.H ≤ s.RStar := by
+  have hScale : (10 ^ 12 : ℝ) * s.H ≤ s.k := by
+    have h := (le_div_iff₀ (by norm_num : (0 : ℝ) < 10 ^ 12)).mp s.H_le_k_real
+    simpa only [mul_comm] using h
+  linarith only [hScale, s.half_k_le_RStar, Nat.cast_nonneg (α := ℝ) s.H]
+
 
 omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] [Fintype I] [DecidableEq I] [Nonempty I] in
 /-- The auxiliary tree and its charged distance have the same triple tests,
 since those tests compare only distinct sites. -/
-theorem tripleFits_of_auxiliary_distance (s : SeparationThresholds.Input) (tip : I → X)
+theorem tripleFits_at_of_auxiliary_distance (RStar : ℝ) (tip : I → X)
     (charge : I → ℝ) (aux : I → I → ℝ)
     (hAux : ∀ i j, i ≠ j → aux i j = chargedTipDistance tip charge i j)
     {P beta : ℝ} {compact : Bool} (g : Fin 3 ↪ I)
-    (hFit : TripleFits s aux P beta compact g) :
-    TripleFits s (chargedTipDistance tip charge) P beta compact g := by
+    (hFit : PackingTripleSupply.TripleFits RStar aux P beta compact g) :
+    PackingTripleSupply.TripleFits RStar (chargedTipDistance tip charge) P beta compact g := by
   have h (i j : Fin 3) (hne : i ≠ j) : aux (g i) (g j) = chargedTipDistance tip charge (g i) (g j) :=
     hAux _ _ (fun he => hne (g.injective he))
   cases compact
@@ -355,6 +392,27 @@ theorem tripleFits_of_auxiliary_distance (s : SeparationThresholds.Input) (tip :
     · exact (h 1 2 (by decide)).symm.trans_le hFit.2.2
   · intro i j hne
     exact (h i j hne).symm.trans_le (hFit i j hne)
+
+omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] [Fintype I] [Nonempty I] in
+/-- The V3 stock uses the auxiliary tree distance, which agrees with the
+charged distance in every comparison within a triple. -/
+theorem tripleFits_at_of_chargedDist (RStar : ℝ) (tip : I → X) (charge : I → ℝ)
+    {P beta : ℝ} {compact : Bool} (g : Fin 3 ↪ I)
+    (hFit : PackingTripleSupply.TripleFits RStar
+      (PackingTripleSupply.chargedDist tip charge) P beta compact g) :
+    PackingTripleSupply.TripleFits RStar (chargedTipDistance tip charge) P beta compact g := by
+  refine tripleFits_at_of_auxiliary_distance RStar tip charge _ (fun i j hij => ?_) g hFit
+  simp only [PackingTripleSupply.chargedDist, chargedTipDistance, ite_eq_right hij]
+
+omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] [Fintype I] [DecidableEq I] [Nonempty I] in
+/-- The auxiliary-distance comparison at the eventual packing thresholds. -/
+theorem tripleFits_of_auxiliary_distance (s : SeparationThresholds.Input) (tip : I → X)
+    (charge : I → ℝ) (aux : I → I → ℝ)
+    (hAux : ∀ i j, i ≠ j → aux i j = chargedTipDistance tip charge i j)
+    {P beta : ℝ} {compact : Bool} (g : Fin 3 ↪ I)
+    (hFit : TripleFits s aux P beta compact g) :
+    TripleFits s (chargedTipDistance tip charge) P beta compact g :=
+  tripleFits_at_of_auxiliary_distance s.RStar tip charge aux hAux g hFit
 
 /-- In the regular rows, the initial allocation supplies all parameters
 and charged-distance tests for the retained-triple cover. -/
