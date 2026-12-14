@@ -199,7 +199,7 @@ structure LengthHalvingChildren {I X : Type*} [Fintype I] [MetricSpace X]
 
 /-- Construct the normalized child distributions of one geometric splitting
 stage.  Their option types and weights are exactly those of the parent. -/
-noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
+noncomputable def lengthHalvingChildrenWithGrid {I X : Type*} [Fintype I]
     [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
     {D C : I → Type*} [∀ i, Fintype (D i)] [∀ i, Fintype (C i)]
     {B : (i : I) → C i → Type*} [∀ i j, Fintype (B i j)]
@@ -218,7 +218,8 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
     (hw : ∀ i j, 0 ≤ w i j) (hunit : ∀ i, ∑ j, w i j = 1)
     (hgrid : ∀ i j a, a ∈ coverList (balls i j) → ∃ k : Fin b, a.radius = gridRadius z k)
     (hnormalized : ∀ i j, ((coverList (balls i j)).map CoverBall.radius).sum ≤ L + r) :
-    LengthHalvingChildren (b := b) (Q := Q) sample demand balls w L r z := by
+    {data : LengthHalvingChildren (b := b) (Q := Q) sample demand balls w L r z //
+      ∀ c j a, a ∈ data.childCover c j → ∃ k : Fin b, a.radius = gridRadius z k} := by
   classical
   have hspanNonneg (i : I) : 0 ≤ spanLength (sample i) :=
     Finset.sum_nonneg fun _ _ => Metric.infDist_nonneg
@@ -319,7 +320,7 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
         (∀ b ∈ out, 0 < b.radius ∧ b.radius ≤ r) ∧
         (∀ x ∈ retained c, ∃ b ∈ out, dist b.centre x ≤ b.radius) ∧
         (out.map CoverBall.radius).sum ≤ spanLength (childSample c) + r ∧
-        ∀ q, radiusTail q out ≤ radiusTail q (childEnvelope c j) := by
+        (out.map CoverBall.radius).Sublist ((childEnvelope c j).map CoverBall.radius) := by
     have hretained : retained c ⊆ span (childSample c) := by
       rintro x ⟨d, rfl⟩
       rw [← hchildSample c]
@@ -328,7 +329,7 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
         dist a.centre x ≤ a.radius := by
       rintro x ⟨d, rfl⟩
       exact envelope_cover c j d
-    exact exists_normalized_cover tree (childSample c) hretained (childEnvelope c j)
+    exact exists_normalized_radius_sublist tree (childSample c) hretained (childEnvelope c j)
       hr0 (envelope_centre c j) (envelope_radius c j) hrawcover
   choose childCover hchildCentre hchildRadius hchildCover hchildSum hchildTail using normalize
   have childLength (c : (i : I) × {E : Set X //
@@ -356,12 +357,21 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
     exact sum_gridTail_allocatedCover_le
       (fun b => allocation i ⟨j, b⟩) (survivingDirectionLabels (centroid i) r (demand i))
       (balls i j) z k
+  have envelopeGrid (c : (i : I) × {E : Set X //
+      E ∈ survivingDirectionLabels (centroid i) r (demand i)}) (j : C c.1)
+      (a : CoverBall X) (ha : a ∈ childEnvelope c j) :
+      ∃ k : Fin b, a.radius = gridRadius z k := by
+    change a ∈ allocatedCover (fun b => allocation c.1 ⟨j, b⟩) c.2.1 (balls c.1 j) at ha
+    simp only [allocatedCover, coverList, List.mem_map, Finset.mem_toList,
+      Finset.mem_univ, true_and] at ha
+    obtain ⟨b, rfl⟩ := ha
+    exact hgrid c.1 j (balls c.1 j b.1) (mem_coverList _ b.1)
   have normalizedTail (c : (i : I) × {E : Set X //
       E ∈ survivingDirectionLabels (centroid i) r (demand i)}) (j : C c.1) (k : Fin b) :
       gridTail z (childCover c j) k ≤ gridTail z (childEnvelope c j) k := by
     change (radiusTail (gridRadius z k) (childCover c j) : ℝ) ≤
       radiusTail (gridRadius z k) (childEnvelope c j)
-    exact_mod_cast hchildTail c j (gridRadius z k)
+    exact_mod_cast (hchildTail c j).countP_le (p := fun s => decide (gridRadius z k ≤ s))
   have expectedEnvelope (k : Fin b) :
       (∑ c : (i : I) × {E : Set X //
         E ∈ survivingDirectionLabels (centroid i) r (demand i)},
@@ -406,7 +416,7 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
       _ ≤ (Q : ℝ) * (L + r) := by
         apply mul_le_mul_of_nonneg_right _ hLr.le
         exact_mod_cast hcard
-  refine {
+  refine ⟨{
     centroid := centroid
     allocation := allocation
     childSample := childSample
@@ -420,11 +430,11 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
     child_radius := hchildRadius
     child_cover := ?_
     child_normalized := ?_
-    envelope_grid := ?_
+    envelope_grid := envelopeGrid
     normalized_tail_le := normalizedTail
     expected_envelope_tail := expectedEnvelope
     expected_tail := expectedNormalized
-    preSplit := preSplit }
+    preSplit := preSplit }, ?_⟩
   · intro c j d
     obtain ⟨x, hx, hdist⟩ := hchildCover c j (demand c.1 d.1) ⟨d, rfl⟩
     exact ⟨x, hx, hdist⟩
@@ -432,11 +442,34 @@ noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
     apply (hchildSum c j).trans
     linarith [childLengthBound c]
   · intro c j a ha
-    change a ∈ allocatedCover (fun b => allocation c.1 ⟨j, b⟩) c.2.1 (balls c.1 j) at ha
-    simp only [allocatedCover, coverList, List.mem_map, Finset.mem_toList,
-      Finset.mem_univ, true_and] at ha
-    obtain ⟨b, rfl⟩ := ha
-    exact hgrid c.1 j (balls c.1 j b.1) (mem_coverList _ b.1)
+    obtain ⟨old, hold, heq⟩ := List.mem_map.mp
+      ((hchildTail c j).subset (List.mem_map_of_mem ha))
+    simpa only [← heq] using envelopeGrid c j old hold
+
+/-- Construct the normalized child distributions of one geometric splitting
+stage.  Their option types and weights are exactly those of the parent. -/
+noncomputable def lengthHalvingChildren {I X : Type*} [Fintype I]
+    [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+    {D C : I → Type*} [∀ i, Fintype (D i)] [∀ i, Fintype (C i)]
+    {B : (i : I) → C i → Type*} [∀ i j, Fintype (B i j)]
+    (tree : TreeMetric X) {n b Q : ℕ} (sample : (i : I) → Fin (n + 1) → X)
+    (demand : (i : I) → D i → X)
+    (balls : (i : I) → (j : C i) → B i j → CoverBall X)
+    (w : (i : I) → C i → ℝ) {L r z : ℝ}
+    (hz : 0 < z) (hr0 : 0 < r) (hLr : 0 < L + r)
+    (hcard : Fintype.card I ≤ Q)
+    (hpos : ∀ i, 0 < spanLength (sample i))
+    (hlength : ∀ i, spanLength (sample i) ≤ L)
+    (hdemands : ∀ i d, demand i d ∈ span (sample i))
+    (hcentre : ∀ i j b, (balls i j b).centre ∈ span (sample i))
+    (hradius : ∀ i j b, 0 < (balls i j b).radius ∧ (balls i j b).radius ≤ r)
+    (hcover : ∀ i j d, ∃ b, dist (balls i j b).centre (demand i d) ≤ (balls i j b).radius)
+    (hw : ∀ i j, 0 ≤ w i j) (hunit : ∀ i, ∑ j, w i j = 1)
+    (hgrid : ∀ i j a, a ∈ coverList (balls i j) → ∃ k : Fin b, a.radius = gridRadius z k)
+    (hnormalized : ∀ i j, ((coverList (balls i j)).map CoverBall.radius).sum ≤ L + r) :
+    LengthHalvingChildren (b := b) (Q := Q) sample demand balls w L r z :=
+  (lengthHalvingChildrenWithGrid tree sample demand balls w hz hr0 hLr hcard hpos hlength
+    hdemands hcentre hradius hcover hw hunit hgrid hnormalized).1
 
 /-- The extreme-point compression of a child distribution stage.  `fixed`
 is the compressor's frozen envelope count; the active sum uses the normalized
@@ -475,7 +508,7 @@ structure CompressedLengthHalvingChildren {I X : Type*} [Fintype I] [MetricSpace
 
 /-- Apply the checked extreme-point compressor to the allocated grid-valued
 child envelopes, then transfer its conclusion to the normalized child lists. -/
-noncomputable def compressLengthHalvingChildren {I X : Type*} [Fintype I] [MetricSpace X]
+noncomputable def compressLengthHalvingChildrenWithFrozen {I X : Type*} [Fintype I] [MetricSpace X]
     {D C : I → Type*} [∀ i, Fintype (D i)] [∀ i, Fintype (C i)]
     {B : (i : I) → C i → Type*} [∀ i j, Fintype (B i j)]
     {n b Q : ℕ} (hQ : 0 < Q) {sample : (i : I) → Fin (n + 1) → X}
@@ -485,16 +518,18 @@ noncomputable def compressLengthHalvingChildren {I X : Type*} [Fintype I] [Metri
     (hz : 0 < z) (hLr : 0 < L + r) (hw : ∀ i j, 0 ≤ w i j)
     (hunit : ∀ i, ∑ j, w i j = 1)
     (data : LengthHalvingChildren (b := b) (Q := Q) sample demand balls w L r z)
-    (setAside : Fin b → ℝ) : CompressedLengthHalvingChildren data setAside := by
+    (setAside : Fin b → ℝ) :
+    {result : CompressedLengthHalvingChildren data setAside // ∀ k, result.fixed k =
+      (by classical exact ∑ c ∈ result.mixedᶜ, gridTail z (data.childEnvelope c (result.choice c)) k)} := by
   classical
   let parentTail : Fin b → ℝ := fun k =>
     ∑ i, ∑ j, w i j * gridTail z (coverList (balls i j)) k
   choose compressed mixed choice fixedEnvelope hnonneg hunit' hmixed
-    hone hunique haccount herror using
-      RoundingIteration.exists_length_halving_compression hQ hz hLr data.childEnvelope
+    hone hunique haccount hfixed herror using
+      RoundingIteration.exists_length_halving_compression_with_frozen hQ hz hLr data.childEnvelope
         (fun c j => w c.1 j) (fun c j => hw c.1 j) (fun c => hunit c.1)
         data.preSplit parentTail setAside (fun k => data.expected_envelope_tail k)
-  refine {
+  refine ⟨{
     compressed := compressed
     mixed := mixed
     choice := choice
@@ -506,7 +541,7 @@ noncomputable def compressLengthHalvingChildren {I X : Type*} [Fintype I] [Metri
     choice_unique := hunique
     frozen := fun tail => ∑ c ∈ mixedᶜ, tail c (choice c)
     accounting := haccount
-    tail_error := ?_ }
+    tail_error := ?_ }, hfixed⟩
   intro k
   have hactive : (∑ c : mixed,
         ∑ j, compressed c.1 j * gridTail z (data.childCover c.1 j) k) ≤
@@ -523,6 +558,21 @@ noncomputable def compressLengthHalvingChildren {I X : Type*} [Fintype I] [Metri
           ∑ c : mixed, ∑ j, compressed c.1 j * gridTail z (data.childEnvelope c.1 j) k) :=
       add_le_add le_rfl (add_le_add le_rfl hactive)
     _ ≤ setAside k + (parentTail k + 2 * (L + r) / (z * Q)) := herror k
+
+/-- Apply the checked extreme-point compressor to the allocated grid-valued
+child envelopes, then transfer its conclusion to the normalized child lists. -/
+noncomputable def compressLengthHalvingChildren {I X : Type*} [Fintype I] [MetricSpace X]
+    {D C : I → Type*} [∀ i, Fintype (D i)] [∀ i, Fintype (C i)]
+    {B : (i : I) → C i → Type*} [∀ i j, Fintype (B i j)]
+    {n b Q : ℕ} (hQ : 0 < Q) {sample : (i : I) → Fin (n + 1) → X}
+    {demand : (i : I) → D i → X}
+    {balls : (i : I) → (j : C i) → B i j → CoverBall X}
+    {w : (i : I) → C i → ℝ} {L r z : ℝ}
+    (hz : 0 < z) (hLr : 0 < L + r) (hw : ∀ i j, 0 ≤ w i j)
+    (hunit : ∀ i, ∑ j, w i j = 1)
+    (data : LengthHalvingChildren (b := b) (Q := Q) sample demand balls w L r z)
+    (setAside : Fin b → ℝ) : CompressedLengthHalvingChildren data setAside :=
+  (compressLengthHalvingChildrenWithFrozen hQ hz hLr hw hunit data setAside).1
 
 /-- One complete geometric length-halving round: split at centroids, discard
 centrally covered demands, normalize every retained child cover, and compress
@@ -553,5 +603,37 @@ noncomputable def geometricLengthHalvingRound {I X : Type*} [Fintype I]
   let data := lengthHalvingChildren tree sample demand balls w hz hr0 hLr hcard hpos hlength
     hdemands hcentre hradius hcover hw hunit hgrid hnormalized
   exact ⟨data, compressLengthHalvingChildren hQ hz hLr hw hunit data setAside⟩
+
+/-- A geometric round with grid membership and the frozen tail equation. -/
+noncomputable def geometricLengthHalvingRoundWithGrid {I X : Type*} [Fintype I]
+    [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+    {D C : I → Type*} [∀ i, Fintype (D i)] [∀ i, Fintype (C i)]
+    {B : (i : I) → C i → Type*} [∀ i j, Fintype (B i j)]
+    (tree : TreeMetric X) {n b Q : ℕ} (hQ : 0 < Q)
+    (sample : (i : I) → Fin (n + 1) → X)
+    (demand : (i : I) → D i → X)
+    (balls : (i : I) → (j : C i) → B i j → CoverBall X)
+    (w : (i : I) → C i → ℝ) {L r z : ℝ}
+    (hz : 0 < z) (hr0 : 0 < r) (hLr : 0 < L + r)
+    (hcard : Fintype.card I ≤ Q)
+    (hpos : ∀ i, 0 < spanLength (sample i))
+    (hlength : ∀ i, spanLength (sample i) ≤ L)
+    (hdemands : ∀ i d, demand i d ∈ span (sample i))
+    (hcentre : ∀ i j b, (balls i j b).centre ∈ span (sample i))
+    (hradius : ∀ i j b, 0 < (balls i j b).radius ∧ (balls i j b).radius ≤ r)
+    (hcover : ∀ i j d, ∃ b, dist (balls i j b).centre (demand i d) ≤ (balls i j b).radius)
+    (hw : ∀ i j, 0 ≤ w i j) (hunit : ∀ i, ∑ j, w i j = 1)
+    (hgrid : ∀ i j a, a ∈ coverList (balls i j) → ∃ k : Fin b, a.radius = gridRadius z k)
+    (hnormalized : ∀ i j, ((coverList (balls i j)).map CoverBall.radius).sum ≤ L + r)
+    (setAside : Fin b → ℝ) :
+    Σ data : {data : LengthHalvingChildren (b := b) (Q := Q) sample demand balls w L r z //
+      ∀ c j a, a ∈ data.childCover c j → ∃ k : Fin b, a.radius = gridRadius z k},
+      {result : CompressedLengthHalvingChildren data.1 setAside // ∀ k, result.fixed k =
+        (by
+          classical
+          exact ∑ c ∈ result.mixedᶜ, gridTail z (data.1.childEnvelope c (result.choice c)) k)} := by
+  let data := lengthHalvingChildrenWithGrid tree sample demand balls w hz hr0 hLr hcard hpos hlength
+    hdemands hcentre hradius hcover hw hunit hgrid hnormalized
+  exact ⟨data, compressLengthHalvingChildrenWithFrozen hQ hz hLr hw hunit data.1 setAside⟩
 
 end Burning.RoundingMarginals

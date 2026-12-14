@@ -107,7 +107,7 @@ private theorem recenter_cover_of_sum_ge {X : Type u} [MetricSpace X] [CompactSp
 /-- Normalize a cover on a positive-length finite span.  The selected balls
 form a prefix, the new centres lie on a tour of duration `2 * spanLength sample`,
 and every radius tail decreases. -/
-theorem exists_normalized_cover_of_pos {X : Type u} [MetricSpace X] [CompactSpace X]
+private theorem exists_normalized_radius_sublist_of_pos {X : Type u} [MetricSpace X] [CompactSpace X]
     (tree : TreeMetric X) {n : ℕ} (sample : Fin (n + 1) → X)
     (hpos : 0 < spanLength sample) {demands : Set X} (hdemands : demands ⊆ span sample)
     (balls : List (CoverBall X)) {r : ℝ} (hr0 : 0 < r)
@@ -119,10 +119,10 @@ theorem exists_normalized_cover_of_pos {X : Type u} [MetricSpace X] [CompactSpac
       (∀ b ∈ out, 0 < b.radius ∧ b.radius ≤ r) ∧
       (∀ x ∈ demands, ∃ b ∈ out, dist b.centre x ≤ b.radius) ∧
       (out.map CoverBall.radius).sum < spanLength sample + r ∧
-      ∀ q, radiusTail q out ≤ radiusTail q balls := by
+      (out.map CoverBall.radius).Sublist (balls.map CoverBall.radius) := by
   classical
   by_cases hsmall : (balls.map CoverBall.radius).sum < spanLength sample + r
-  · exact ⟨balls, hcentre, hr, hcover, hsmall, fun _ => le_rfl⟩
+  · exact ⟨balls, hcentre, hr, hcover, hsmall, List.Sublist.refl _⟩
   · have htotal' : spanLength sample + r ≤ (balls.map CoverBall.radius).sum :=
       le_of_not_gt hsmall
     have hℓr : spanLength sample ≤ spanLength sample + r := by
@@ -148,15 +148,13 @@ theorem exists_normalized_cover_of_pos {X : Type u} [MetricSpace X] [CompactSpac
       simpa only [← hradius] using ha'
     · rw [houtRadius]
       exact hupper
-    · intro q
-      unfold radiusTail
-      rw [houtRadius]
-      exact (hchosen.sublist.map CoverBall.radius).countP_le
+    · rw [houtRadius]
+      exact hchosen.sublist.map CoverBall.radius
 
 /-- Local cover normalization, including zero-length spans and empty demand
 sets.  In the point-piece case one recentered ball is enough; consequently the
 final radius sum is at most `spanLength sample + r`. -/
-theorem exists_normalized_cover {X : Type u} [MetricSpace X] [CompactSpace X]
+theorem exists_normalized_radius_sublist {X : Type u} [MetricSpace X] [CompactSpace X]
     (tree : TreeMetric X) {n : ℕ} (sample : Fin (n + 1) → X)
     {demands : Set X} (hdemands : demands ⊆ span sample)
     (balls : List (CoverBall X)) {r : ℝ} (hr0 : 0 < r)
@@ -168,14 +166,14 @@ theorem exists_normalized_cover {X : Type u} [MetricSpace X] [CompactSpace X]
       (∀ b ∈ out, 0 < b.radius ∧ b.radius ≤ r) ∧
       (∀ x ∈ demands, ∃ b ∈ out, dist b.centre x ≤ b.radius) ∧
       (out.map CoverBall.radius).sum ≤ spanLength sample + r ∧
-      ∀ q, radiusTail q out ≤ radiusTail q balls := by
+      (out.map CoverBall.radius).Sublist (balls.map CoverBall.radius) := by
   classical
   by_cases hpos : 0 < spanLength sample
   · obtain ⟨out, houtCentre, houtRadii, houtCover, hsum, htail⟩ :=
-      exists_normalized_cover_of_pos tree sample hpos hdemands balls hr0 hcentre hr hcover
+      exists_normalized_radius_sublist_of_pos tree sample hpos hdemands balls hr0 hcentre hr hcover
     exact ⟨out, houtCentre, houtRadii, houtCover, hsum.le, htail⟩
   by_cases hsmall : (balls.map CoverBall.radius).sum < spanLength sample + r
-  · exact ⟨balls, hcentre, hr, hcover, hsmall.le, fun _ => le_rfl⟩
+  · exact ⟨balls, hcentre, hr, hcover, hsmall.le, List.Sublist.refl _⟩
   by_cases hd : demands.Nonempty
   · obtain ⟨x, hx⟩ := hd
     obtain ⟨b, hb, _⟩ := hcover x hx
@@ -197,15 +195,53 @@ theorem exists_normalized_cover {X : Type u} [MetricSpace X] [CompactSpace X]
     · calc
         (out.map CoverBall.radius).sum = b.radius := by rw [houtRadius]; simp
         _ ≤ spanLength sample + r := by rw [hspan, zero_add]; exact (hr b hb).2
-    · intro q
-      unfold radiusTail
-      rw [houtRadius]
-      exact (List.singleton_sublist.mpr hb).map CoverBall.radius |>.countP_le
-  · refine ⟨[], by simp, by simp, ?_, ?_, by simp [radiusTail]⟩
+    · rw [houtRadius]
+      exact (List.singleton_sublist.mpr hb).map CoverBall.radius
+  · refine ⟨[], by simp, by simp, ?_, ?_, by simp⟩
     · intro x hx
       exact (hd ⟨x, hx⟩).elim
     · simp only [List.map_nil, List.sum_nil]
       have hspan : 0 ≤ spanLength sample := Finset.sum_nonneg fun _ _ => infDist_nonneg
       linarith
+/-- Normalize a cover on a positive-length finite span.  The selected balls
+form a prefix, the new centres lie on a tour of duration `2 * spanLength sample`,
+and every radius tail decreases. -/
+theorem exists_normalized_cover_of_pos {X : Type u} [MetricSpace X] [CompactSpace X]
+    (tree : TreeMetric X) {n : ℕ} (sample : Fin (n + 1) → X)
+    (hpos : 0 < spanLength sample) {demands : Set X} (hdemands : demands ⊆ span sample)
+    (balls : List (CoverBall X)) {r : ℝ} (hr0 : 0 < r)
+    (hcentre : ∀ b ∈ balls, b.centre ∈ span sample)
+    (hr : ∀ b ∈ balls, 0 < b.radius ∧ b.radius ≤ r)
+    (hcover : ∀ x ∈ demands, ∃ b ∈ balls, dist b.centre x ≤ b.radius) :
+    ∃ out : List (CoverBall X),
+      (∀ b ∈ out, b.centre ∈ span sample) ∧
+      (∀ b ∈ out, 0 < b.radius ∧ b.radius ≤ r) ∧
+      (∀ x ∈ demands, ∃ b ∈ out, dist b.centre x ≤ b.radius) ∧
+      (out.map CoverBall.radius).sum < spanLength sample + r ∧
+      ∀ q, radiusTail q out ≤ radiusTail q balls := by
+  obtain ⟨out, hc, hr', hd, hs, hsub⟩ :=
+    exists_normalized_radius_sublist_of_pos tree sample hpos hdemands balls hr0 hcentre hr hcover
+  exact ⟨out, hc, hr', hd, hs, fun q => hsub.countP_le (p := fun s => decide (q ≤ s))⟩
+
+/-- Local cover normalization, including zero-length spans and empty demand
+sets.  In the point-piece case one recentered ball is enough; consequently the
+final radius sum is at most `spanLength sample + r`. -/
+theorem exists_normalized_cover {X : Type u} [MetricSpace X] [CompactSpace X]
+    (tree : TreeMetric X) {n : ℕ} (sample : Fin (n + 1) → X)
+    {demands : Set X} (hdemands : demands ⊆ span sample)
+    (balls : List (CoverBall X)) {r : ℝ} (hr0 : 0 < r)
+    (hcentre : ∀ b ∈ balls, b.centre ∈ span sample)
+    (hr : ∀ b ∈ balls, 0 < b.radius ∧ b.radius ≤ r)
+    (hcover : ∀ x ∈ demands, ∃ b ∈ balls, dist b.centre x ≤ b.radius) :
+    ∃ out : List (CoverBall X),
+      (∀ b ∈ out, b.centre ∈ span sample) ∧
+      (∀ b ∈ out, 0 < b.radius ∧ b.radius ≤ r) ∧
+      (∀ x ∈ demands, ∃ b ∈ out, dist b.centre x ≤ b.radius) ∧
+      (out.map CoverBall.radius).sum ≤ spanLength sample + r ∧
+      ∀ q, radiusTail q out ≤ radiusTail q balls := by
+  obtain ⟨out, hc, hr', hd, hs, hsub⟩ :=
+    exists_normalized_radius_sublist tree sample hdemands balls hr0 hcentre hr hcover
+  exact ⟨out, hc, hr', hd, hs, fun q => hsub.countP_le (p := fun s => decide (q ≤ s))⟩
+
 
 end Burning.CoverNormalization

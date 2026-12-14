@@ -64,7 +64,7 @@ prospective children.  The hypothesis `hpreSplit` is the normalized mass
 bound summed over their at most `Q` parents.  At most `Q` children remain
 mixed.  The `setAside` term is unchanged, while every frozen-plus-active child
 tail exceeds its parent bound by at most `2 * (L + r) / (z * Q)`. -/
-theorem exists_length_halving_compression {I X : Type*} [Fintype I] [DecidableEq I]
+theorem exists_length_halving_compression_with_frozen {I X : Type*} [Fintype I] [DecidableEq I]
     {C : I → Type*} [∀ i, Fintype (C i)] {b Q : ℕ} (hQ : 0 < Q)
     {z L r : ℝ} (hz : 0 < z) (hLr : 0 < L + r)
     (covers : (i : I) → C i → List (CoverBall X))
@@ -85,6 +85,7 @@ theorem exists_length_halving_compression {I X : Type*} [Fintype I] [DecidableEq
         (∑ i, ∑ j, v i j * tail i j) =
           (∑ i ∈ mixedᶜ, tail i (choice i)) +
             ∑ i ∈ mixed, ∑ j, v i j * tail i j) ∧
+      (∀ q, fixed q = ∑ i ∈ mixedᶜ, gridTail z (covers i (choice i)) q) ∧
       ∀ q : Fin b, setAside q + (fixed q +
         ∑ i : mixed, ∑ j, v i.1 j * gridTail z (covers i.1 j) q) ≤
           setAside q + (parentTail q + 2 * (L + r) / (z * Q)) := by
@@ -117,7 +118,7 @@ theorem exists_length_halving_compression {I X : Type*} [Fintype I] [DecidableEq
       (fun i j => gridTail_antitone hz (covers i j)) hε hsum
   let fixed : Fin b → ℝ := fun q =>
     ∑ i ∈ mixedᶜ, gridTail z (covers i (choice i)) q
-  refine ⟨v, mixed, choice, fixed, hv, hvunit, hmixed, hpureUnit, hpure, haccount,
+  refine ⟨v, mixed, choice, fixed, hv, hvunit, hmixed, hpureUnit, hpure, haccount, (fun _ => rfl),
     fun q => ?_⟩
   have hsum : (∑ i ∈ mixed, ∑ j, v i j * gridTail z (covers i j) q) =
       ∑ i : mixed, ∑ j, v i.1 j * gridTail z (covers i.1 j) q := by
@@ -133,6 +134,40 @@ theorem exists_length_halving_compression {I X : Type*} [Fintype I] [DecidableEq
     _ ≤ setAside q + (parentTail q + ε) :=
       add_le_add le_rfl (add_le_add (htail q) le_rfl)
     _ = setAside q + (parentTail q + 2 * (L + r) / (z * Q)) := rfl
+
+/-- Compress the marginal distributions on an arbitrary finite family of
+prospective children.  The hypothesis `hpreSplit` is the normalized mass
+bound summed over their at most `Q` parents.  At most `Q` children remain
+mixed.  The `setAside` term is unchanged, while every frozen-plus-active child
+tail exceeds its parent bound by at most `2 * (L + r) / (z * Q)`. -/
+theorem exists_length_halving_compression {I X : Type*} [Fintype I] [DecidableEq I]
+    {C : I → Type*} [∀ i, Fintype (C i)] {b Q : ℕ} (hQ : 0 < Q)
+    {z L r : ℝ} (hz : 0 < z) (hLr : 0 < L + r)
+    (covers : (i : I) → C i → List (CoverBall X))
+    (w : (i : I) → C i → ℝ)
+    (hw : ∀ i j, 0 ≤ w i j) (hunit : ∀ i, ∑ j, w i j = 1)
+    (hpreSplit : z * (∑ k : Fin b, ∑ i, ∑ j, w i j * gridTail z (covers i j) k) ≤
+      (Q : ℝ) * (L + r))
+    (parentTail setAside : Fin b → ℝ)
+    (htail : ∀ q, (∑ i, ∑ j, w i j * gridTail z (covers i j) q) ≤ parentTail q) :
+    ∃ (v : (i : I) → C i → ℝ) (mixed : Finset I) (choice : (i : I) → C i)
+      (fixed : Fin b → ℝ),
+      (∀ i j, 0 ≤ v i j) ∧
+      (∀ i, ∑ j, v i j = 1) ∧
+      mixed.card ≤ Q ∧
+      (∀ i, i ∉ mixed → v i (choice i) = 1) ∧
+      (∀ i, i ∉ mixed → ∀ j, j ≠ choice i → v i j = 0) ∧
+      (∀ tail : (i : I) → C i → ℝ,
+        (∑ i, ∑ j, v i j * tail i j) =
+          (∑ i ∈ mixedᶜ, tail i (choice i)) +
+            ∑ i ∈ mixed, ∑ j, v i j * tail i j) ∧
+      ∀ q : Fin b, setAside q + (fixed q +
+        ∑ i : mixed, ∑ j, v i.1 j * gridTail z (covers i.1 j) q) ≤
+          setAside q + (parentTail q + 2 * (L + r) / (z * Q)) := by
+  obtain ⟨v, mixed, choice, fixed, hv, hu, hm, h1, h0, ha, _, ht⟩ :=
+    exists_length_halving_compression_with_frozen hQ hz hLr covers w hw hunit
+      hpreSplit parentTail setAside htail
+  exact ⟨v, mixed, choice, fixed, hv, hu, hm, h1, h0, ha, ht⟩
 
 private lemma geometric_length_sum_bound {L : ℝ} (h : ℕ) :
     (∑ j ∈ Finset.range h, L / (2 : ℝ) ^ j) + 2 * (L / (2 : ℝ) ^ h) ≤ 2 * L := by
