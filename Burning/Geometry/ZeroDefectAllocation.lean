@@ -112,6 +112,69 @@ theorem covers_span_of_no_close_pair_under_small_defect
 /-- The (M=A=0) branch of §7.5 either already has the strict separated
 cover, or spends one largest radius on an original close pair and obtains
 the smaller representative family for its remaining central points. -/
+theorem zero_defect_cover_or_close_pair_at_packing_scale
+    (tree : TreeMetric X) (grown : TreeMetric (Carrier base ell))
+    (hEll : ∀ i, 0 ≤ ell i) {n k H : ℕ} (hk : 3 ≤ k) (hCard : Fintype.card ι = k)
+    (hH : 1 ≤ H) (hBig : 10^12 * H ≤ k)
+    {R oldR Δ : ℝ} (hR : R = (k : ℝ) - 1 / 2) (hOldR : 0 < oldR)
+    (d : CappedTerminalSites (grownMark base ell) R)
+    (sample : Fin (n + 1) → X) (hLength : spanLength sample ≤ (k : ℝ)^2)
+    (hbase : ∀ i, base i ∈ span sample) {candidates : Set X}
+    (hcandidates : leaves (span sample) ⊆ candidates)
+    (hOldSep : ∀ i j, i ≠ j → 2 * oldR < dist (base i) (base j))
+    (hmax : ∀ i y, y ∈ candidates →
+      (∀ j k, j ≠ k → 2 * oldR < dist (Function.update base i y j) (Function.update base i y k)) →
+      (RealTree.lengthMeasure X (indexedTreeSpan (Function.update base i y))).toReal ≤
+        (RealTree.lengthMeasure X (indexedTreeSpan base)).toReal)
+    {U : Set (Carrier base ell)} (hF : indexedTreeSpan (grownMark base ell) ⊆ U)
+    (hUconv : ∀ a ∈ U, ∀ b ∈ U, segment a b ⊆ U)
+    (hUfin : RealTree.lengthMeasure (Carrier base ell) U ≠ ⊤)
+    (hImage : old base ell '' span sample ⊆ U)
+    (hSep : ∀ i j, i ≠ j → 2 * R < dist (grownMark base ell i) (grownMark base ell j))
+    (hBudget : (RealTree.lengthMeasure (Carrier base ell) U).toReal ≤ (Fintype.card ι : ℝ) * R + Δ)
+    (hTip : ∀ i, ell i ≤ (12000 : ℝ) * H) (hΔ : Δ ≤ (505 / 1000 : ℝ) * k) :
+    let T := old base ell '' span sample
+    Covers (span sample) k ∨ ∃ i j : ι, i ≠ j ∧ dist (base i) (base j) ≤ 2 * R ∧
+      ∃ (D : Finset ι), D ⊆ ({i, j} : Finset ι)ᶜ ∧ D.card < 10 ∧
+        ∃ c ∈ T, ∃ rep : D → T,
+          (T ⊆ (closedBall c R ∪ ⋃ l : D, closedBall (rep l).val (R - (2000 : ℝ) * H)) ∪
+            ⋃ l : {l : ι // l ∉ ({i, j} : Finset ι) ∪ D}, d.privateTree grown T l) ∧
+          (∀ l ∈ ({i, j} : Finset ι), d.privateTree grown T l ⊆ closedBall c R) ∧
+          (∀ l x, x ∈ d.privateTree grown T l → ∀ y, y ∈ d.privateTree grown T l →
+            dist x y ≤ 2 * (R - (2000 : ℝ) * H)) := by
+  have hHN : (1 : ℝ) ≤ H := by exact_mod_cast hH
+  have hRealBig : (10 ^ 12 : ℝ) * H ≤ k := by exact_mod_cast hBig
+  have hkLarge : (10 ^ 12 : ℝ) ≤ k := by linarith only [hRealBig, hHN]
+  by_cases hNoClose : ∀ i j, i ≠ j → 2 * R < dist (base i) (base j)
+  · have hGap : Δ + (12000 : ℝ) * H < R := by linarith only [hΔ, hR, hRealBig, hkLarge]
+    exact Or.inl (covers_span_of_no_close_pair_under_small_defect base ell tree grown hEll hk hCard hR
+      hOldR d sample hLength hbase hcandidates hOldSep hmax hF hUfin hSep hBudget hTip hGap hNoClose)
+  · push Not at hNoClose
+    obtain ⟨i, j, hij, hClose⟩ := hNoClose
+    let T := old base ell '' span sample
+    let w (i : ι) := old base ell (base i)
+    have hSpan := indexedTreeSpan_eq_span sample
+    have hS : IsCompact (span sample) := hSpan ▸ indexedTreeSpan_isCompact tree sample
+    have hConv := hSpan ▸ indexedTreeSpan_convex tree sample
+    have hT : IsCompact T := hS.image (isometry_old base ell).continuous
+    have hTconv := image_old_segment_closed base ell tree grown hConv
+    have hEllCap (i : ι) : ell i ≤ R := by linarith only [hTip i, hR, hRealBig, hkLarge]
+    have hOriginal := original_privateTrees_height base ell tree grown hEll (hCard.symm ▸ hk)
+      d hEllCap hS hConv hbase hcandidates hOldSep hmax
+    have hOffsets (i : ι) : 0 ≤ d.stemLength i - dist (d.site i) (w i) ∧
+        d.stemLength i - dist (d.site i) (w i) ≤ (12000 : ℝ) * H := by
+      have h := (hOriginal i).2.2.1
+      change dist (d.site i) (w i) + ell i = d.stemLength i at h
+      exact ⟨by linarith only [h, hEll i], by linarith only [h, hTip i]⟩
+    have hClose' : dist (w i) (w j) ≤ 2 * R := by
+      change dist (old base ell (base i)) (old base ell (base j)) ≤ _
+      rwa [dist_old]
+    exact Or.inr ⟨i, j, hij, hClose,
+      d.exists_close_pair_exceptional_cover_at_packing_scale grown hT hTconv hUconv hImage hF hUfin
+        (fun i => (hOriginal i).1) hSep w (fun i => (hOriginal i).2.1)
+        (fun i => (hOriginal i).2.2.2) hH hBig hR hΔ hBudget hOffsets hij hClose'⟩
+
+/-- The zero-defect alternative at the original bounds. -/
 theorem zero_defect_cover_or_close_pair
     (tree : TreeMetric X) (grown : TreeMetric (Carrier base ell))
     (hEll : ∀ i, 0 ≤ ell i) {n k H : ℕ} (hk : 3 ≤ k) (hCard : Fintype.card ι = k)
@@ -142,36 +205,12 @@ theorem zero_defect_cover_or_close_pair
           (∀ l ∈ ({i, j} : Finset ι), d.privateTree grown T l ⊆ closedBall c R) ∧
           (∀ l x, x ∈ d.privateTree grown T l → ∀ y, y ∈ d.privateTree grown T l →
             dist x y ≤ 2 * (R - (2000 : ℝ) * H)) := by
-  have hHN : (1 : ℝ) ≤ H := by exact_mod_cast hH
-  have hRealBig : (10 ^ 30 : ℝ) * H ≤ k := by exact_mod_cast hBig
-  have hkLarge : (10 ^ 30 : ℝ) ≤ k := by linarith only [hRealBig, hHN]
-  by_cases hNoClose : ∀ i j, i ≠ j → 2 * R < dist (base i) (base j)
-  · have hGap : Δ + (12000 : ℝ) * H < R := by linarith only [hΔ, hR, hRealBig, hkLarge]
-    exact Or.inl (covers_span_of_no_close_pair_under_small_defect base ell tree grown hEll hk hCard hR
-      hOldR d sample hLength hbase hcandidates hOldSep hmax hF hUfin hSep hBudget hTip hGap hNoClose)
-  · push Not at hNoClose
-    obtain ⟨i, j, hij, hClose⟩ := hNoClose
-    let T := old base ell '' span sample
-    let w (i : ι) := old base ell (base i)
-    have hSpan := indexedTreeSpan_eq_span sample
-    have hS : IsCompact (span sample) := hSpan ▸ indexedTreeSpan_isCompact tree sample
-    have hConv := hSpan ▸ indexedTreeSpan_convex tree sample
-    have hT : IsCompact T := hS.image (isometry_old base ell).continuous
-    have hTconv := image_old_segment_closed base ell tree grown hConv
-    have hEllCap (i : ι) : ell i ≤ R := by linarith only [hTip i, hR, hRealBig, hkLarge]
-    have hOriginal := original_privateTrees_height base ell tree grown hEll (hCard.symm ▸ hk)
-      d hEllCap hS hConv hbase hcandidates hOldSep hmax
-    have hOffsets (i : ι) : 0 ≤ d.stemLength i - dist (d.site i) (w i) ∧
-        d.stemLength i - dist (d.site i) (w i) ≤ (12000 : ℝ) * H := by
-      have h := (hOriginal i).2.2.1
-      change dist (d.site i) (w i) + ell i = d.stemLength i at h
-      exact ⟨by linarith only [h, hEll i], by linarith only [h, hTip i]⟩
-    have hClose' : dist (w i) (w j) ≤ 2 * R := by
-      change dist (old base ell (base i)) (old base ell (base j)) ≤ _
-      rwa [dist_old]
-    exact Or.inr ⟨i, j, hij, hClose,
-      d.exists_close_pair_exceptional_cover grown hT hTconv hUconv hImage hF hUfin
-        (fun i => (hOriginal i).1) hSep w (fun i => (hOriginal i).2.1)
-        (fun i => (hOriginal i).2.2.2) hH hBig hR hΔ hBudget hOffsets hij hClose'⟩
+  have hScale : (10 : ℕ)^12 ≤ 10^30 := by norm_num
+  have hBig' : 10^12 * H ≤ k := (Nat.mul_le_mul_right H hScale).trans hBig
+  have hΔ' : Δ ≤ (505 / 1000 : ℝ) * k :=
+    hΔ.trans (mul_le_mul_of_nonneg_right (by norm_num) (Nat.cast_nonneg k))
+  exact zero_defect_cover_or_close_pair_at_packing_scale base ell tree grown hEll hk hCard
+    hH hBig' hR hOldR d sample hLength hbase hcandidates hOldSep hmax hF hUconv hUfin
+    hImage hSep hBudget hTip hΔ'
 
 end Burning.PendantExtension

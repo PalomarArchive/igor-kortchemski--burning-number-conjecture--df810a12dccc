@@ -466,7 +466,7 @@ theorem exists_close_group_representative_cover (tree : TreeMetric X) {T : Set X
 /-- In the close-pair case of §7.5 with (M=A=0), the largest ball
 covers the pair and fewer than ten representatives suffice for the
 remaining central points. -/
-theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
+theorem exists_close_pair_exceptional_cover_at_packing_scale (tree : TreeMetric X) {T U : Set X}
     (hT : IsCompact T) (hTconv : ∀ a ∈ T, ∀ b ∈ T, segment a b ⊆ T)
     (hUconv : ∀ a ∈ U, ∀ b ∈ U, segment a b ⊆ U)
     (hTU : T ⊆ U) (hF : indexedTreeSpan mark ⊆ U)
@@ -475,8 +475,8 @@ theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
     (hSep : ∀ i j, i ≠ j → 2 * R < dist (mark i) (mark j))
     (w : ι → X) (hw : ∀ i, w i ∈ d.privateTree tree T i)
     (hHeight : ∀ i z, z ∈ d.privateTree tree T i → dist (d.site i) z ≤ dist (d.site i) (w i))
-    {k H : ℕ} (hH : 1 ≤ H) (hBig : 10^30 * H ≤ k) (hR : R = (k : ℝ) - 1 / 2)
-    {Δ : ℝ} (hΔ : Δ ≤ (501 / 1000 : ℝ) * k)
+    {k H : ℕ} (hH : 1 ≤ H) (hBig : 10^12 * H ≤ k) (hR : R = (k : ℝ) - 1 / 2)
+    {Δ : ℝ} (hΔ : Δ ≤ (505 / 1000 : ℝ) * k)
     (hBudget : (RealTree.lengthMeasure X U).toReal ≤ (Fintype.card ι : ℝ) * R + Δ)
     (hOffsets : ∀ i, 0 ≤ d.stemLength i - dist (d.site i) (w i) ∧
       d.stemLength i - dist (d.site i) (w i) ≤ (12000 : ℝ) * H)
@@ -501,8 +501,8 @@ theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
   let tipBound := (12000 : ℝ) * H
   let group : Finset ι := {i, j}
   have hHN : (1 : ℝ) ≤ H := by exact_mod_cast hH
-  have hRealBig : (10 ^ 30 : ℝ) * H ≤ k := by exact_mod_cast hBig
-  have hk : (10 ^ 30 : ℝ) ≤ k := by linarith only [hRealBig, hHN]
+  have hRealBig : (10 ^ 12 : ℝ) * H ≤ k := by exact_mod_cast hBig
+  have hk : (10 ^ 12 : ℝ) ≤ k := by linarith only [hRealBig, hHN]
   have ha : 0 < a := by dsimp only [a]; linarith only [hk]
   have hS : 0 ≤ S := by dsimp only [S]; positivity
   have hTip : 0 ≤ tipBound := by dsimp only [tipBound]; positivity
@@ -583,6 +583,36 @@ theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
     linarith only [hKΔ, hΔ, hk]
   have hDcard' : (D.card : ℝ) < 10 := hDcard.trans_lt (max_lt_iff.mpr ⟨by norm_num, hNetBound⟩)
   exact ⟨D, hDsub, by exact_mod_cast hDcard', c, hc, rep, hCover, hPairCover, hWithin⟩
+
+/-- The close-pair exceptional cover at the original bounds. -/
+theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
+    (hT : IsCompact T) (hTconv : ∀ a ∈ T, ∀ b ∈ T, segment a b ⊆ T)
+    (hUconv : ∀ a ∈ U, ∀ b ∈ U, segment a b ⊆ U)
+    (hTU : T ⊆ U) (hF : indexedTreeSpan mark ⊆ U)
+    (hUfin : RealTree.lengthMeasure X U ≠ ⊤)
+    (sites : ∀ i, d.site i ∈ T)
+    (hSep : ∀ i j, i ≠ j → 2 * R < dist (mark i) (mark j))
+    (w : ι → X) (hw : ∀ i, w i ∈ d.privateTree tree T i)
+    (hHeight : ∀ i z, z ∈ d.privateTree tree T i → dist (d.site i) z ≤ dist (d.site i) (w i))
+    {k H : ℕ} (hH : 1 ≤ H) (hBig : 10^30 * H ≤ k) (hR : R = (k : ℝ) - 1 / 2)
+    {Δ : ℝ} (hΔ : Δ ≤ (501 / 1000 : ℝ) * k)
+    (hBudget : (RealTree.lengthMeasure X U).toReal ≤ (Fintype.card ι : ℝ) * R + Δ)
+    (hOffsets : ∀ i, 0 ≤ d.stemLength i - dist (d.site i) (w i) ∧
+      d.stemLength i - dist (d.site i) (w i) ≤ (12000 : ℝ) * H)
+    {i j : ι} (hij : i ≠ j) (hPair : dist (w i) (w j) ≤ 2 * R) :
+    ∃ (D : Finset ι), D ⊆ ({i, j} : Finset ι)ᶜ ∧ D.card < 10 ∧
+      ∃ c ∈ T, ∃ rep : D → T,
+        (T ⊆ (closedBall c R ∪ ⋃ l : D, closedBall (rep l).val (R - (2000 : ℝ) * H)) ∪
+          ⋃ l : {l : ι // l ∉ ({i, j} : Finset ι) ∪ D}, d.privateTree tree T l) ∧
+        (∀ l ∈ ({i, j} : Finset ι), d.privateTree tree T l ⊆ closedBall c R) ∧
+        (∀ l x, x ∈ d.privateTree tree T l → ∀ y, y ∈ d.privateTree tree T l →
+          dist x y ≤ 2 * (R - (2000 : ℝ) * H)) := by
+  have hScale : (10 : ℕ)^12 ≤ 10^30 := by norm_num
+  have hBig' : 10^12 * H ≤ k := (Nat.mul_le_mul_right H hScale).trans hBig
+  have hΔ' : Δ ≤ (505 / 1000 : ℝ) * k :=
+    hΔ.trans (mul_le_mul_of_nonneg_right (by norm_num) (Nat.cast_nonneg k))
+  exact d.exists_close_pair_exceptional_cover_at_packing_scale tree hT hTconv hUconv hTU hF hUfin
+    sites hSep w hw hHeight hH hBig' hR hΔ' hBudget hOffsets hij hPair
 
 end CappedTerminalSites
 
