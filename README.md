@@ -1,8 +1,9 @@
 # The burning number conjecture is true for sufficiently large graphs
 
 A Lean 4 formalization of the two main results of the manuscript *The burning
-number conjecture is true for sufficiently large graphs*, in its version with
-explicit thresholds. **Both theorems are proved. The proofs use only the axioms
+number conjecture is true for sufficiently large graphs*
+([hexagon:2612.02066](https://hexagonmath.org/2612.02066v1)), in its version
+with explicit thresholds. **Both theorems are proved. The proofs use only the axioms
 `propext`, `Classical.choice` and `Quot.sound`, with no `sorry` outside the
 Challenge.**
 

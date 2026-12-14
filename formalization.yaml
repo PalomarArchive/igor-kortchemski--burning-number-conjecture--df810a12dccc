@@ -22,14 +22,19 @@ classification:
   msc2020: [05C12, 05C05, 03B35]
 sources:
   - title: "The burning number conjecture is true for sufficiently large graphs"
-    type: manuscript
-    relationship: formalizes
+    authors:
+      - "Igor Kortchemski"
+    id: "hexagon:2612.02066v1"
+    type: "paper"
+    location: "https://hexagonmath.org/2612.02066v1"
+    relationship: "formalizes"
     note: >-
-      Version with the explicit thresholds k >= 10^87 and n > (10^87 - 1)^2,
-      LaTeX source SHA-256
-      c3cbec477543dd773ddf99c332014e43d9fe2f0551c4b17d252cb882199a762e. The
-      manuscript is not redistributed in this repository and is not covered by
-      the code license.
+      Version with the explicit thresholds k >= 10^87 and n > (10^87 - 1)^2.
+      The formalization was checked against the LaTeX source with SHA-256
+      c3cbec477543dd773ddf99c332014e43d9fe2f0551c4b17d252cb882199a762e; the
+      deposited version differs from it only in its front matter and its section
+      on AI use and formal verification. The paper is not redistributed in
+      this repository and is not covered by the code license.
 related_formalizations:
   - id: https://github.com/igor-kortchemski/random-trees-lean
     relationship: uses
