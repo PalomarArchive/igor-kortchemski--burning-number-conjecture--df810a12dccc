@@ -15,7 +15,7 @@ variable {X ι : Type*} [MetricSpace X] [CompactSpace X]
 variable [MeasurableSpace X] [BorelSpace X]
 variable [Fintype ι] [DecidableEq ι] [Nonempty ι]
 
-private theorem projection_distance_le_off_length (tree : TreeMetric X)
+theorem projection_distance_le_off_length (tree : TreeMetric X)
     {A S : Set X} (hAS : S ⊆ A)
     (hA : ∀ a ∈ A, ∀ b ∈ A, segment a b ⊆ A)
     (hS : IsCompact S) (hne : S.Nonempty)

@@ -14,6 +14,38 @@ open scoped ENNReal Interval Topology
 variable {X : ℕ → Type*} [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)]
 variable [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)]
 
+/-- A typical mass and its bounded piece length have vanishing difference as
+the capacity radius tends to one and the relative tolerance tends to zero. -/
+theorem tendsto_mass_sub_length_of_typical {mass length tolerance radius : ℕ → ℝ}
+    {C : ℝ} (hlen : ∀ i, length i ∈ Icc 0 C) (ht : Tendsto tolerance atTop (𝓝 0))
+    (hr : Tendsto radius atTop (𝓝 1))
+    (hLower : ∀ i, (1 - tolerance i) * (length i / radius i^2) ≤ mass i)
+    (hUpper : ∀ i, mass i ≤ length i / radius i^2) :
+    Tendsto (fun i => mass i - length i) atTop (𝓝 0) := by
+  have hsmall_mul (g : ℕ → ℝ) (hg : Tendsto g atTop (𝓝 0)) :
+      Tendsto (fun i => length i * g i) atTop (𝓝 0) := by
+    apply tendsto_zero_iff_norm_tendsto_zero.mpr
+    refine squeeze_zero (g := fun i => C * ‖g i‖) (fun i => norm_nonneg _) (fun i => ?_) ?_
+    · rw [norm_mul, Real.norm_of_nonneg (hlen i).1]
+      exact mul_le_mul_of_nonneg_right (hlen i).2 (norm_nonneg _)
+    · simpa only [norm_zero, mul_zero] using hg.norm.const_mul C
+  have hinv : Tendsto (fun i => 1 / radius i^2) atTop (𝓝 1) := by
+    have hpow : Tendsto (fun i => radius i^2) atTop (𝓝 1) := by simpa using hr.pow 2
+    simpa only [one_div, inv_one] using hpow.inv₀ one_ne_zero
+  have hu : Tendsto (fun i => length i * (1 / radius i^2 - 1)) atTop (𝓝 0) :=
+    hsmall_mul _ (by simpa only [sub_self] using hinv.sub_const 1)
+  have htol : Tendsto (fun i => 1 - tolerance i) atTop (𝓝 1) := by
+    simpa only [sub_zero] using ht.const_sub 1
+  have hl : Tendsto (fun i => length i * ((1 - tolerance i) * (1 / radius i^2) - 1)) atTop (𝓝 0) :=
+    hsmall_mul _ (by simpa only [mul_one, sub_self] using (htol.mul hinv).sub_const 1)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hl hu (fun i => ?_) (fun i => ?_)
+  · have hh := sub_le_sub_right (hLower i) (length i)
+    convert hh using 1
+    ring
+  · have hh := sub_le_sub_right (hUpper i) (length i)
+    convert hh using 1
+    ring
+
 /-- A sequence of typical finite pieces has a subsequential limit of its
 limiting length, classified by the common limiting price. -/
 theorem exists_classified_piece_limit

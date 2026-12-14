@@ -682,7 +682,7 @@ theorem connector_length_add_stems (tree : TreeMetric X)
     ENNReal.toReal_add hfinite ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal (Finset.sum_nonneg fun i _ => hnn i)]
 
-private theorem lengthMeasure_ball_inter_ge_of_two_sides (tree : TreeMetric X) {S : Set X}
+theorem lengthMeasure_ball_inter_ge_of_two_sides (tree : TreeMetric X) {S : Set X}
     (hconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
     {left centre right : X} (hl : left ∈ S) (hr : right ∈ S) (hc : centre ∈ S)
     (hbetween : centre ∈ segment left right) {r : ℝ} (hr₀ : 0 ≤ r)
@@ -990,7 +990,7 @@ theorem ambient_length_add_privateTrees (tree : TreeMetric X) {ambient : Set X}
   rw [hUnion, ENNReal.toReal_add hCfin hsum, ENNReal.toReal_sum fun i _ => hPfin i]
 
 omit [MeasurableSpace X] [BorelSpace X] [CompactSpace X] in
-private theorem segment_mem_from_root_to_one_side (tree : RealTree.FourPoint X)
+theorem segment_mem_from_root_to_one_side (tree : RealTree.FourPoint X)
     {a b q root : X} (hq : q ∈ segment a b) : q ∈ segment root a ∨ q ∈ segment root b := by
   have hf := tree root q a b
   have hseg := mem_segment_iff.mp hq
@@ -1001,7 +1001,7 @@ private theorem segment_mem_from_root_to_one_side (tree : RealTree.FourPoint X)
     exact mem_segment_iff.mpr (le_antisymm (by linarith [dist_comm a q]) (dist_triangle _ _ _))
 
 omit [MeasurableSpace X] [BorelSpace X] [CompactSpace X] in
-private theorem exists_leaf_along_descendants (tree : RealTree.FourPoint X) {S : Set X}
+theorem exists_leaf_along_descendants (tree : RealTree.FourPoint X) {S : Set X}
     (hS : IsCompact S) {root x : X} (hx : x ∈ S) :
     ∃ y ∈ leaves S, x ∈ segment root y := by
   have hD : IsCompact (descendants S root x) :=
@@ -1022,7 +1022,7 @@ private theorem exists_leaf_along_descendants (tree : RealTree.FourPoint X) {S :
     exact dist_le_zero.mp (by linarith [mem_segment_iff.mp h])
 
 omit [MeasurableSpace X] [BorelSpace X] [CompactSpace X] in
-private theorem gate_formula_extend_outwards (tree : RealTree.FourPoint X) {p q x y : X}
+theorem gate_formula_extend_outwards (tree : RealTree.FourPoint X) {p q x y : X}
     (hx : p ≠ x) (hxy : x ∈ segment p y) (hq : dist x q = dist x p + dist p q) :
     dist y q = dist y p + dist p q := by
   have hf := tree q x y p
@@ -1077,7 +1077,7 @@ private theorem indexedTreeSpan_update_eq (tree : TreeMetric X) (mark : ι → X
       exact Or.inl ((mem_indexedTreeSpan_iff _ _).mpr ⟨⟨j, hj⟩, ⟨k, hk⟩, hy⟩)
 
 omit [Nonempty ι] in
-private theorem indexedTreeSpan_update_length (tree : TreeMetric X) (mark : ι → X)
+theorem indexedTreeSpan_update_length (tree : TreeMetric X) (mark : ι → X)
     (i : ι) {x p : X} (hp : p ∈ otherTreeSpan mark i)
     (hgate : ∀ q ∈ otherTreeSpan mark i, dist x q = dist x p + dist p q) :
     (RealTree.lengthMeasure X (indexedTreeSpan (Function.update mark i x))).toReal =

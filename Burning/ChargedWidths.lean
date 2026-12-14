@@ -40,7 +40,7 @@ inductive ChargedBranchSplit {q : ℕ} (mark : Fin q → X) (R : ℝ) (b : Fin q
         (fun i => b (e (.inr i))) o ≤ m / 2)
 
 omit [MeasurableSpace X] [BorelSpace X] in
-private theorem indexedTreeSpan_eq_span {q : ℕ} (mark : Fin q → X) :
+theorem indexedTreeSpan_eq_span {q : ℕ} (mark : Fin q → X) :
     indexedTreeSpan mark = span mark := by
   ext x
   rw [mem_indexedTreeSpan_iff]

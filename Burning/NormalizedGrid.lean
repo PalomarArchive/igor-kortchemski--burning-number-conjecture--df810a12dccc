@@ -15,7 +15,7 @@ noncomputable def zeta (k : ℕ) : ℝ :=
   (k : ℝ) ^ (-(1 / 10 : ℝ))
 
 /-- The reserve `r = 1 - 6 * ζ` from §4.2. -/
-noncomputable def reserveRadius (k : ℕ) : ℝ :=
+@[expose] noncomputable def reserveRadius (k : ℕ) : ℝ :=
   1 - 6 * zeta k
 
 /-- The exact number `p = ⌈r / ζ⌉` of radius intervals. -/
@@ -27,7 +27,7 @@ noncomputable def endpoint (k : ℕ) (i : ℕ) : ℝ :=
   min (reserveRadius k) ((i : ℝ) * zeta k)
 
 /-- The width `b_i = s_{i+1} - s_i` of a zero-indexed interval. -/
-noncomputable def width (k : ℕ) (i : ℕ) : ℝ :=
+@[expose] noncomputable def width (k : ℕ) (i : ℕ) : ℝ :=
   endpoint k (i + 1) - endpoint k i
 
 lemma zeta_pos {k : ℕ} (hk : 0 < k) : 0 < zeta k := by
@@ -122,6 +122,11 @@ lemma endpoint_intervalCount {k : ℕ} (hk : 0 < k) :
   apply min_eq_left
   rw [div_le_iff₀ (zeta_pos hk)] at h
   exact h
+
+lemma intervalCount_pos {k : ℕ} (hk : 0 < k) (hr : 0 < reserveRadius k) : 0 < intervalCount k := by
+  unfold intervalCount
+  apply Nat.lt_ceil.mpr
+  exact_mod_cast div_pos hr (zeta_pos hk)
 
 lemma sum_width_range (k : ℕ) (n : ℕ) :
     (∑ i ∈ Finset.range n, width k i) = endpoint k n - endpoint k 0 := by

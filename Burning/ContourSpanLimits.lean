@@ -130,6 +130,29 @@ noncomputable def contourAtomicMeasure {Ω ι : Type*} [MeasurableSpace Ω] [Fin
     (atom : ι → Ω) (weight : ι → NNReal) : FiniteMeasure Ω :=
   ∑ i, weight i • contourDirac (atom i)
 
+/-- Forgetting finiteness gives the sum of weighted Dirac measures. -/
+theorem contourAtomicMeasure_toMeasure {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (atom : ι → Ω) (weight : ι → NNReal) :
+    (contourAtomicMeasure atom weight).toMeasure = ∑ i, (weight i : ℝ≥0∞) • Measure.dirac (atom i) := by
+  rw [contourAtomicMeasure, FiniteMeasure.toMeasure_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [FiniteMeasure.toMeasure_smul]
+  rfl
+
+/-- Mapping a finite atomic measure moves its indexed atoms and preserves their weights. -/
+theorem contourAtomicMeasure_map {Ω Ξ ι : Type*} [MeasurableSpace Ω] [MeasurableSpace Ξ]
+    [Fintype ι] {f : Ω → Ξ} (hf : Measurable f) (atom : ι → Ω) (weight : ι → NNReal) :
+    (contourAtomicMeasure atom weight).map f = contourAtomicMeasure (f ∘ atom) weight := by
+  let push := FiniteMeasure.mapHom hf
+  change push (contourAtomicMeasure atom weight) = _
+  simp only [contourAtomicMeasure, map_sum, map_smul]
+  apply Finset.sum_congr rfl
+  intro i _
+  congr 1
+  apply FiniteMeasure.toMeasure_injective
+  exact Measure.map_dirac' hf (atom i)
+
 /-- The total mass of a finite atomic measure is the sum of its weights. -/
 theorem contourAtomicMeasure_mass {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (atom : ι → Ω) (weight : ι → NNReal) :

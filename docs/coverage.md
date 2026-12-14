@@ -5,11 +5,11 @@
   full compact-tree theorem.
 - Theorem 1.2. `Burning.compact_of_cases` derives the target from an eventual
   geometric alternative and two finite-tree covering results.
-- Proposition 1.4 supplies the geometric alternative. Its compactness,
-  rounding, and concentration argument is still open.
+- The geometric alternative needed from Proposition 1.4 is proved by
+  `Burning.alternative`, with both the few-leaf and large-packing conclusions.
 - Proposition 1.5 is proved by `Burning.few_case`.
-- Proposition 1.6 is still open. Supporting geometry, radius assignments,
-  and the separated-leaf reduction are in the library.
+- Proposition 1.6 is still open. The strict separated-leaf cover from
+  Section 6 and the central exception-set construction from Section 7 are proved.
 
 ## Checked proof components
 
@@ -27,8 +27,7 @@
   along with the two-direction shallow sweep, overlap estimates, and
   long-walk or small-ball reduction for each final component.
 - The terminal branches and the residual depth estimate in Lemmas 6.1 and
-  6.2 are formalized. The separated-leaf proof uses the charged branch
-  split, with the combinatorial width assignment and the geometric cover
-  verified against that interface.
+  6.2 are formalized. Lean checks the charged branch split, the odd-width
+  assignment, and the final geometric cover for strictly separated leaves.
 - A sequence sharing one price and satisfying the typical-piece limit
   condition meets the original interval or star alternative.
