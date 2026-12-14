@@ -249,6 +249,148 @@ theorem direction_mass_lower {p a : X} (h : TreeMetric X)
   change (μ D).toReal - δ ≤ (σ D).toReal
   linarith
 
+/-- Every open graft based in the interior of the core arc has mass at most
+its length plus the saturation defect. -/
+theorem openBranch_mass_le (h : TreeMetric X) (σ : Measure X) [IsFiniteMeasure σ]
+    (hS : IsCompact S) (hSconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
+    {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L)
+    (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
+    (hv : v ∈ lengthCore S L) (hw : w ∈ lengthCore S L) (hvw : v ≠ w)
+    (i : ι) (hi : i ∈ d.interiorIndices) :
+    (σ (d.openBranch i)).toReal ≤ d.ell i + δ := by
+  have _hvw : v ≠ w := hvw
+  let μ := RealTree.lengthMeasure X
+  let p := d.base i
+  let D := treeDirection S p v
+  let K := D ∪ d.graft i
+  have hpv : p ≠ v := (d.mem_interiorIndices.mp hi).1
+  have hvp : v ≠ p := hpv.symm
+  have hpS : p ∈ S := d.graft_subset i (d.base_mem_graft i)
+  have hp : p ∈ lengthCore S L :=
+    segment_subset_lengthCore h hS hSconv hL h2 hv hv hw (d.base_mem_arc i)
+  have hgraft_not_direction {x : X} (hx : x ∈ d.graft i) :
+      x ∉ openTreeDirection p v := by
+    have hproj : arcProjection h v w x = p := by
+      rw [← d.projection_eq_arcProjection h (d.graft_subset i hx)]
+      exact d.projection_graft i x hx
+    have hdist := arcProjection_dist h (x := x) (RealTree.left_mem_segment v w)
+    rw [hproj] at hdist
+    intro hxdir
+    change 0 < gromovProduct p v x at hxdir
+    rw [gromovProduct_eq] at hxdir
+    linarith [dist_comm x p, dist_comm x v, dist_comm p v]
+  have hdisjoint : Disjoint D (d.graft i) := by
+    refine disjoint_left.mpr fun x hxD hxgraft => ?_
+    exact hgraft_not_direction hxgraft hxD.2
+  have hbase_between {x y : X} (hx : x ∈ openTreeDirection p v)
+      (hy : y ∈ d.graft i) : p ∈ segment x y := by
+    have hcomp : openTreeDirection p v = connectedComponentIn ({p} : Set X)ᶜ v :=
+      treeDirection_eq_connectedComponentIn h hvp
+    have hxcomp : x ∈ connectedComponentIn ({p} : Set X)ᶜ v := hcomp ▸ hx
+    by_contra hpnot
+    have hsub : segment x y ⊆ ({p} : Set X)ᶜ := by
+      intro q hq
+      simp only [mem_compl_iff, mem_singleton_iff]
+      intro hqp
+      exact hpnot (hqp ▸ hq)
+    have hycomp := (isPreconnected_segment h x y).subset_connectedComponentIn
+      (RealTree.left_mem_segment x y) hsub (RealTree.right_mem_segment x y)
+    rw [← connectedComponentIn_eq hxcomp] at hycomp
+    exact hgraft_not_direction hy (hcomp.symm ▸ hycomp)
+  have hKS : K ⊆ S := union_subset inter_subset_left (d.graft_subset i)
+  have hKcompact : IsCompact K := by
+    have hclosedDirection : IsCompact (S ∩ insert p (openTreeDirection p v)) := by
+      rw [← closure_treeDirection h hvp]
+      exact hS.inter_right isClosed_closure
+    have heq : K = (S ∩ insert p (openTreeDirection p v)) ∪ d.graft i := by
+      ext x
+      constructor
+      · rintro (hx | hx)
+        · exact Or.inl ⟨hx.1, Or.inr hx.2⟩
+        · by_cases hxp : x = p
+          · exact Or.inl ⟨hxp ▸ hpS, Or.inl hxp⟩
+          · exact Or.inr hx
+      · rintro (⟨hxS, hxD⟩ | hx)
+        · rcases hxD with rfl | hxD
+          · exact Or.inr (d.base_mem_graft i)
+          · exact Or.inl ⟨hxS, hxD⟩
+        · exact Or.inr hx
+    rw [heq]
+    exact hclosedDirection.union (d.graft_compact i)
+  have hKconv : ∀ x ∈ K, ∀ y ∈ K, segment x y ⊆ K := by
+    have hcross {x y : X} (hx : x ∈ D) (hy : y ∈ d.graft i) :
+        segment x y ⊆ K := by
+      intro z hz
+      have hpseg := hbase_between hx.2 hy
+      rw [segment_eq_union_of_mem h.1 hpseg] at hz
+      rcases hz with hz | hz
+      · have hzS := hSconv x hx.1 p hpS hz
+        have hzclosed := segment_subset_closedTreeDirection h.1
+          (Or.inr hx.2) (Or.inl rfl) hz
+        rcases hzclosed with hzp | hzdir
+        · exact Or.inr (hzp ▸ d.base_mem_graft i)
+        · exact Or.inl ⟨hzS, hzdir⟩
+      · exact Or.inr (d.graft_segment_closed i p (d.base_mem_graft i) y hy hz)
+    intro x hx y hy
+    rcases hx with hx | hx <;> rcases hy with hy | hy
+    · exact fun z hz => Or.inl ⟨hSconv x hx.1 y hy.1 hz,
+        segment_subset_treeDirection h.1 hx.2 hy.2 hz⟩
+    · exact hcross hx hy
+    · intro z hz
+      rw [RealTree.segment_comm] at hz
+      exact hcross hy hx hz
+    · exact fun z hz => Or.inr (d.graft_segment_closed i x hx y hy hz)
+  have hμfin : μ S ≠ ∞ := by rw [hL]; exact ENNReal.ofReal_ne_top
+  have hμDfin : μ D ≠ ∞ :=
+    ne_top_of_le_ne_top hμfin (measure_mono inter_subset_left)
+  have hμKfin : μ K ≠ ∞ := ne_top_of_le_ne_top hμfin (measure_mono hKS)
+  have hμK : (μ K).toReal = (μ D).toReal + d.ell i := by
+    change (μ (D ∪ d.graft i)).toReal = (μ D).toReal + d.ell i
+    rw [add_toReal_of_disjoint hdisjoint (d.graft_compact i).isClosed.measurableSet
+      hμDfin (d.graft_length_finite i), ← d.ell_eq i]
+  have hKlength : 2 ≤ (μ K).toReal := by
+    let E := S \ treeDirection S v p
+    have hES : E ⊆ insert v K := by
+      intro z hz
+      by_cases hzv : z = v
+      · exact mem_insert_iff.mpr (Or.inl hzv)
+      · apply mem_insert_of_mem v
+        apply Or.inl
+        refine ⟨hz.1, ?_⟩
+        have hzdir : z ∉ openTreeDirection v p := fun hzd => hz.2 ⟨hz.1, hzd⟩
+        have hproj : arcProjection h v p z = v :=
+          (arcProjection_eq_left_iff h v p z).mpr hzdir
+        have hdist := arcProjection_dist h (x := z) (RealTree.right_mem_segment v p)
+        rw [hproj] at hdist
+        change 0 < gromovProduct p v z
+        rw [gromovProduct_eq]
+        have hpvpos : 0 < dist p v := dist_pos.mpr hpv
+        linarith [dist_comm z p, dist_comm z v, dist_comm p v]
+    have hElength : 2 ≤ (μ E).toReal :=
+      compl_treeDirection_length_ge_two hS hL h2 hv hpS
+    have hμinsert : μ (insert v K) = μ K := by
+      apply le_antisymm ?_ (measure_mono (subset_insert _ _))
+      rw [← singleton_union]
+      exact (measure_union_le _ _).trans_eq
+        (by rw [skeletal_length_singleton h v, zero_add])
+    have hle := ENNReal.toReal_mono (by rwa [hμinsert]) (measure_mono hES)
+    rw [hμinsert] at hle
+    exact hElength.trans hle
+  have hKbound : (σ K).toReal ≤ (μ K).toReal :=
+    hbound K hKS hKcompact hKconv hKlength
+  have hDmass : (μ D).toReal - δ ≤ (σ D).toReal :=
+    direction_mass_lower h σ hS hSconv hL h2 hmass hbound hp hv.1
+  have hBsub : D ∪ d.openBranch i ⊆ K :=
+    union_subset subset_union_left (fun _ hx => Or.inr hx.1)
+  have hBdisjoint : Disjoint D (d.openBranch i) :=
+    hdisjoint.mono Subset.rfl sdiff_subset
+  have hσadd := congrArg ENNReal.toReal
+    (measure_union (μ := σ) hBdisjoint (d.measurable_openBranch i))
+  rw [ENNReal.toReal_add (measure_ne_top σ _) (measure_ne_top σ _)] at hσadd
+  have hσle := ENNReal.toReal_mono (measure_ne_top σ K) (measure_mono hBsub)
+  rw [hμK] at hKbound
+  linarith
+
 /-- Near-arc assembly at the actual geometric data, with the remaining
 open-graft mass estimate isolated as the sole non-price hypothesis. -/
 theorem exists_measurable_near_openArc_of_price (h : TreeMetric X)
@@ -274,5 +416,25 @@ theorem exists_measurable_near_openArc_of_price (h : TreeMetric X)
     hmono hbudget hprice hv.1 hw.1 hu husmall
   exact d.exists_measurable_near_openArc h σ hL0 hLmax hδ hδmax hu.le hlength
     hinitial hgraft hshort
+
+/-- Near-arc assembly with the open-graft mass estimate proved from the
+compact-subtree mass bound. -/
+theorem exists_measurable_near_openArc_of_core (h : TreeMetric X)
+    (σ : Measure X) [IsFiniteMeasure σ] (hS : IsCompact S)
+    (hSconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
+    {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L)
+    (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
+    (hv : v ∈ lengthCore S L) (hw : w ∈ lengthCore S L) (hvw : v ≠ w)
+    (hLmax : L ≤ 4 * 10 ^ 15) (hδ : 0 < δ) (hδmax : δ ≤ 10 ^ (-35 : ℤ))
+    {M : ℝ → ℝ} (hmono : Monotone M) (hbudget : PriceCalculus.primitive M 1 ≤ 1)
+    (hprice : ∀ c ∈ S, ∀ r ∈ Ioo (0 : ℝ) 1, (σ (closedBall c r)).toReal ≤ M r)
+    (husmall : dist v w ≤ 1 / 100) :
+    ∃ T : Set X, MeasurableSet T ∧ openArc v w ⊆ T ∧
+      T ⊆ ⋃ a ∈ openArc v w, closedBall a NearArcMass.radius ∧
+      d.projection '' T ⊆ openArc v w ∧
+      dist v w - NearArcMass.radius ≤ (σ T).toReal := by
+  exact d.exists_measurable_near_openArc_of_price h σ hS hSconv hL h2 hmass hbound
+    hv hw hvw hLmax hδ hδmax hmono hbudget hprice husmall
+    (fun i hi => d.openBranch_mass_le h σ hS hSconv hL h2 hmass hbound hv hw hvw i hi)
 
 end Burning.CoreArcGeometry.FiniteArcGraftData
