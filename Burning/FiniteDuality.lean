@@ -148,4 +148,46 @@ theorem exists_prices_of_infeasible [∀ i, Nonempty (C i)]
     hbest, ?_⟩
   simpa only [mass, Finset.mul_sum, mul_left_comm] using hbound
 
+/-- Normalize a dual certificate to total bin price one. A positive entry
+for every demand ensures that a strict certificate has positive bin price. -/
+theorem exists_normalized_prices_of_infeasible [∀ i, Nonempty (C i)]
+    (a : (i : I) → C i → D → ℝ) (ha : ∀ i c d, 0 ≤ a i c d)
+    (hseen : ∀ d, ∃ i c, 0 < a i c d)
+    (b : I → ℝ) (hb : ∀ i, 0 < b i) {α : ℝ} (hα : 0 ≤ α)
+    (hbad : ¬ ∃ u : (i : I) → C i → ℝ, (∀ i c, 0 ≤ u i c) ∧
+      (∀ i, ∑ c, u i c ≤ α * b i) ∧
+      (∀ d, 1 ≤ ∑ i, ∑ c, u i c * a i c d)) :
+    ∃ (w : D → ℝ) (price : I → ℝ), (∀ d, 0 ≤ w d) ∧
+      (∀ i, 0 ≤ price i) ∧
+      (∀ i c, ∑ d, w d * a i c d ≤ price i) ∧
+      (∑ i, b i * price i) = 1 ∧ α < ∑ d, w d := by
+  obtain ⟨w, price, hw, hprice, hbound, htotal⟩ :=
+    exists_prices_of_infeasible a ha (fun i => α * b i)
+      (fun i => mul_nonneg hα (hb i).le) hbad
+  let Z := ∑ i, b i * price i
+  have htotal' : α * Z < ∑ d, w d := by
+    simpa only [Z, Finset.mul_sum, mul_assoc] using htotal
+  have hnonneg : 0 ≤ Z := Finset.sum_nonneg fun i _ => mul_nonneg (hb i).le (hprice i)
+  have hmass : 0 < ∑ d, w d := (mul_nonneg hα hnonneg).trans_lt htotal'
+  have hwpos : ∃ d, 0 < w d := by
+    by_contra! hbad
+    have h := Finset.sum_nonpos (fun d (_ : d ∈ Finset.univ) => hbad d)
+    exact (not_lt_of_ge h) hmass
+  obtain ⟨d, hd⟩ := hwpos
+  obtain ⟨i, c, hc⟩ := hseen d
+  have hsingle : w d * a i c d ≤ ∑ e, w e * a i c e :=
+    Finset.single_le_sum (fun e _ => mul_nonneg (hw e) (ha i c e)) (Finset.mem_univ d)
+  have hiprice : 0 < price i := (mul_pos hd hc).trans_le (hsingle.trans (hbound i c))
+  have hZ : 0 < Z := (mul_pos (hb i) hiprice).trans_le
+    (Finset.single_le_sum (fun j _ => mul_nonneg (hb j).le (hprice j)) (Finset.mem_univ i))
+  refine ⟨fun d => w d / Z, fun i => price i / Z,
+    fun d => div_nonneg (hw d) hZ.le, fun i => div_nonneg (hprice i) hZ.le, ?_, ?_, ?_⟩
+  · intro j c
+    simp only [div_mul_eq_mul_div, ← Finset.sum_div]
+    exact div_le_div_of_nonneg_right (hbound j c) hZ.le
+  · simp only [mul_div_assoc, ← Finset.sum_div]
+    exact div_self hZ.ne'
+  · rw [← Finset.sum_div]
+    exact (lt_div_iff₀ hZ).mpr htotal'
+
 end Burning
