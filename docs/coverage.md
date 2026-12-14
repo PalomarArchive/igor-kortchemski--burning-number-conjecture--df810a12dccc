@@ -37,3 +37,21 @@
   ordering of the final groups. The final assembly accounts for every label.
 - A sequence sharing one price and satisfying the typical-piece limit
   condition meets the original interval or star alternative.
+
+## Verification
+
+The December 2026 local checks covered
+`155796048ca137b41d7660393265e474537e2435` with Lean 4.35.0. The strict Lake
+build completed 9,286 jobs. The separate Challenge build elaborated both
+statement declarations with its two intentional placeholders.
+
+Lean's Comparator matched `Burning.theorem_1_1` and `Burning.theorem_1_2`
+using the local Challenge and Solution exports. Lean replayed the proof export
+in its kernel. The bundled NanoDa and con-ron checkers also accepted that export
+in offline Linux sandboxes. An audit of 4,088 development declarations found
+zero nonstandard axiom uses. The main proofs use `propext`, `Classical.choice`,
+and `Quot.sound`.
+
+Two independent agents provisionally approved the correspondence of the main
+statements to the manuscript before final proof assembly. Human ratification
+and the full Palomar preflight on a public submission commit are pending.

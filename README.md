@@ -28,5 +28,6 @@ lake comparator
 ```
 
 The Challenge contains two intentional statement placeholders. Comparator checks
-the corresponding Solution declarations and their axiom dependencies. The
-Palomar full preflight is configured as a manually dispatched GitHub workflow.
+the corresponding Solution declarations and their axiom dependencies. The local
+build and kernel checks are documented in the [verification record](docs/coverage.md#verification).
+The Palomar full preflight is configured as a manually dispatched GitHub workflow.

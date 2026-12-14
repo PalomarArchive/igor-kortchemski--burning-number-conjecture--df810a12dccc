@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# Draft. Confirm the formalizer and maintainer bylines and the code license
-# before schema validation or intake.
+# Publication metadata still requires the formalizer and maintainer bylines and
+# the code license.
 version: "v0.4"
 project:
   name: "The burning number conjecture for sufficiently large graphs"
@@ -56,7 +56,12 @@ review:
   reviewers:
     - "GPT-6.3 Astra"
     - "Gemini 4 Carbon High"
-  notes: "Independent provisional agent reviews approved the two main statements. Human ratification is pending."
+  notes: >-
+    Independent provisional agent reviews approved the two main statements
+    before the final proof assembly. The December 2026 local strict build and
+    Comparator checks covered 155796048ca137b41d7660393265e474537e2435. Lean,
+    NanoDa, and the bundled con-ron checker accepted the Solution export.
+    Human ratification and the full Palomar preflight are pending.
 alignment:
   namespace: "Burning"
   statements:
