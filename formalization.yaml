@@ -93,8 +93,7 @@ review:
     read-back of each was compared with the manuscript, and the author
     approved them on 14 December 2026. GPT-6.2 Sol independently audited the
     final statements and their definitions, and a Claude reviewer audited the
-    correspondence of the 19 numbered results. The manuscript has not yet been
-    checked by an independent human referee.
+    correspondence of the 19 numbered results.
 alignment:
   namespace: Burning
   statements:

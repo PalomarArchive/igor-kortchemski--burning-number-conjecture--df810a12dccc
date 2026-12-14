@@ -81,13 +81,15 @@ for intervals (lines 121–122 and 152–159), are not formalized.
 
 ## Verification
 
-The checks below were run on 14 December 2026 with Lean 4.35.0 and the pinned
-Mathlib and random-trees revisions, on the candidate before its documentation
-commit.
+The checks below were run in December 2026 on commit
+[2905fd4](https://github.com/igor-kortchemski/burning-number-conjecture/tree/2905fd414644a9abb7c9de07cd2faa5d148fcb27),
+with Lean 4.35.0 and the pinned Mathlib and random-trees revisions. Later
+commits change documentation only.
 
 - `lake build --wfail Burning Solution` succeeded with no warnings.
   `lake build Challenge` elaborated both statements with their two
-  intentional placeholders.
+  intentional placeholders. The same builds and Comparator run also passed
+  in a fresh clone.
 - `lake comparator` matched `Burning.theorem_1_1_explicit` and
   `Burning.theorem_1_2_explicit` between [Challenge.lean](../Challenge.lean)
   and [Solution.lean](../Solution.lean), and Lean's kernel accepted the
@@ -95,9 +97,14 @@ commit.
 - Both theorems use only the axioms `propext`, `Classical.choice` and
   `Quot.sound`. The library contains no `sorry`, `admit`, axiom declaration
   or `native_decide`.
+- The repository's GitHub CI built the project
+  ([run 49318970623](https://github.com/igor-kortchemski/burning-number-conjecture/actions/runs/49318970623)).
+- The submitter's run of the full Palomar mechanical preflight passed
+  ([run 49325590010](https://github.com/igor-kortchemski/burning-number-conjecture/actions/runs/49325590010)):
+  Comparator with Lean's kernel, and the con-ron and nanoda kernels, accepted
+  both theorems. This run is predictive; it is distinct from Palomar's own
+  verification of a submitted commit.
 - An independent statement review compared both theorems with the
   manuscript, including the boundary cases $n=(10^{87}-1)^2$, which is
   excluded, and $k=10^{87}$, which is included. A separate coverage review
   matched the numbered results above. The author approved the two statements.
-
-The manuscript has not yet been checked by an independent human referee.
