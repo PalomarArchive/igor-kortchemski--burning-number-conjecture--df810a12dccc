@@ -1,6 +1,7 @@
 module
 
 public import Burning.Explicit.Reduction
+public import Burning.Explicit.PackingCriterion
 import Burning.FewCase
 
 @[expose] public section
@@ -13,6 +14,10 @@ universe u
 def ExplicitPackingCriterion : Prop :=
   ∀ {X : Type u} [MetricSpace X] [CompactSpace X] {S : Set X} {k : ℕ},
     TreeMetric X → Piece S k → Many12 S k → Covers S k
+
+theorem explicitPackingCriterion : ExplicitPackingCriterion.{u} := by
+  intro X _ _ S k htree hS hmany
+  exact Explicit.covers_of_many12 htree hS hmany
 
 /-- At the explicit rank, an uncovered piece satisfies one of the two
 covering criteria. -/

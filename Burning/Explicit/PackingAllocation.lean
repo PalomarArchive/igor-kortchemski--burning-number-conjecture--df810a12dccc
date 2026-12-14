@@ -251,7 +251,7 @@ theorem leftover_large (hCard : Fintype.card I = s.q (6000 * s.H))
 
 /-- A partition of the remaining sites into leading and later sites uses
 exactly the remaining labels. -/
-@[reducible] noncomputable def schedule (hCard : Fintype.card I = s.q (6000 * s.H))
+@[expose, reducible] noncomputable def schedule (hCard : Fintype.card I = s.q (6000 * s.H))
     {g v : ℕ} (hcount : g + v = allocation.leftover.card) : Schedule where
   k := s.k
   initial := s.M + allocation.t
@@ -264,7 +264,7 @@ exactly the remaining labels. -/
 
 /-- The ordered leftover sites and the earlier allocation give the full
 plan consumed by the cover assembly. -/
-noncomputable def plan (hCard : Fintype.card I = s.q (6000 * s.H))
+@[expose] noncomputable def plan (hCard : Fintype.card I = s.q (6000 * s.H))
     {g v : ℕ} (hcount : g + v = allocation.leftover.card)
     (leader : Fin g → ↥allocation.leftover) (other : Fin v → ↥allocation.leftover)
     (leaderOf : Fin v → Fin g) (hComplete : ∀ i : ↥allocation.leftover, i ∈ range leader ∨ i ∈ range other) :
