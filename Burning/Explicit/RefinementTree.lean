@@ -614,3 +614,303 @@ theorem deficit_nonneg_of_commonPrice (h : TreeMetric X) {S : Set X}
   exact sub_nonneg.mpr hm
 
 end Burning.RefinementTree
+
+namespace Burning.RefinementTree
+
+open Set Metric MeasureTheory BGW.ContinuumTrees
+open scoped ENNReal BigOperators
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X]
+variable [MeasurableSpace X] [BorelSpace X]
+
+namespace Piece
+
+/-- A finite mass supported on the piece and satisfying the common price.
+Finiteness makes the restriction comparison meaningful in `ENNReal.toReal`;
+support is the invariant for pieces which remain unchanged. -/
+def Priced (M : ℝ → ℝ) (p : Piece X) : Prop :=
+  IsFiniteMeasure p.mass ∧ p.mass = p.mass.restrict p.carrier ∧
+    ∀ x ∈ p.carrier, ∀ s ∈ Ioo 0 1, (p.mass (closedBall x s)).toReal ≤ M s
+
+/-- Restriction to a subset of the carrier preserves the common price. -/
+theorem Priced.restrict {M : ℝ → ℝ} {p : Piece X} (hp : p.Priced M)
+    {S : Set X} (hS : S ⊆ p.carrier) :
+    ∀ x ∈ S, ∀ s ∈ Ioo 0 1,
+      ((p.mass.restrict S) (closedBall x s)).toReal ≤ M s := by
+  let : IsFiniteMeasure p.mass := hp.1
+  intro x hx s hs
+  exact (ENNReal.toReal_mono (measure_ne_top _ _)
+    (Measure.restrict_le_self (μ := p.mass) (s := S) _)).trans (hp.2.2 x (hS hx) s hs)
+
+end Piece
+
+namespace EightySevenPrice
+
+def Child (M : ℝ → ℝ) (p q : Piece X) : Prop :=
+  q.Priced M ∧ q.carrier ⊆ p.carrier ∧ q.mass = p.mass.restrict q.carrier
+
+theorem supported_of_mass_eq {p q : Piece X}
+    (hmass : q.mass = p.mass.restrict q.carrier) :
+    q.mass = q.mass.restrict q.carrier := by
+  calc
+    q.mass = p.mass.restrict q.carrier := hmass
+    _ = (p.mass.restrict q.carrier).restrict q.carrier :=
+      (Measure.restrict_restrict_of_subset Subset.rfl).symm
+    _ = q.mass.restrict q.carrier := congrArg (fun μ : Measure X => μ.restrict q.carrier) hmass.symm
+
+end EightySevenPrice
+
+namespace Refinement
+
+/-- A balanced split whose priced children have the declared restricted masses.
+Unpriced pieces get zero-deficit children; this supplies a total rule without
+making any price assertion about those children. -/
+theorem exists_eightySeven_pricedCut (h : TreeMetric X) {M : ℝ → ℝ}
+    (hmono : Monotone M) (hprimitive : PriceCalculus.primitive M 1 ≤ 1)
+    (p : Piece X) (hp : 24 < p.length) :
+    ∃ c : BalancedCut p, p.Priced M →
+      EightySevenPrice.Child M p c.left ∧ EightySevenPrice.Child M p c.right := by
+  classical
+  obtain ⟨n, sample, hspan⟩ := p.finiteSpan
+  have hseg (a b : X) := ((treeMetric_iff X).mp h a b).1
+  have hr : p.root ∈ RealTree.span sample := hspan ▸ p.root_mem
+  have hparent : RealTree.lengthMeasure X p.carrier ≠ ∞ := by
+    rw [hspan]
+    change RealTree.lengthMeasure X (span sample) ≠ ∞
+    rw [length_span h]
+    exact ENNReal.ofReal_ne_top
+  obtain ⟨x, P, Q, pSample, qSample, hP, hQ, hrQ, hxP, hxQ, hunion, hinter,
+      hPlo, hPhi, hQlo, hQhi⟩ :=
+    BalancedRefinement.exists_rooted_balanced_refinement h sample hr
+      (by linarith) (by
+        change (RealTree.lengthMeasure X (span sample)).toReal =
+          (RealTree.lengthMeasure X p.carrier).toReal
+        rw [hspan]
+        exact congrArg (fun T : Set X => (RealTree.lengthMeasure X T).toReal) rfl)
+  have hPcomp : IsCompact P := by
+    rw [hP]
+    exact RealTree.isCompact_span h.1 hseg pSample
+  have hQcomp : IsCompact Q := by
+    rw [hQ]
+    exact RealTree.isCompact_span h.1 hseg qSample
+  have hPconv : ∀ a ∈ P, ∀ b ∈ P, RealTree.segment a b ⊆ P := by
+    intro a ha b hb
+    rw [hP] at ha hb ⊢
+    exact RealTree.segment_subset_span h.1 hseg pSample ha hb
+  have hQconv : ∀ a ∈ Q, ∀ b ∈ Q, RealTree.segment a b ⊆ Q := by
+    intro a ha b hb
+    rw [hQ] at ha hb ⊢
+    exact RealTree.segment_subset_span h.1 hseg qSample ha hb
+  have hunion' : P ∪ Q = p.carrier := hunion.trans hspan.symm
+  have hPsub : P ⊆ p.carrier := by rw [← hunion']; exact subset_union_left
+  have hQsub : Q ⊆ p.carrier := by rw [← hunion']; exact subset_union_right
+  have hPfinite : RealTree.lengthMeasure X P ≠ ∞ :=
+    ((measure_mono hPsub).trans_lt hparent.lt_top).ne
+  have hQfinite : RealTree.lengthMeasure X Q ≠ ∞ :=
+    ((measure_mono hQsub).trans_lt hparent.lt_top).ne
+  have hpP : p.mass P ≠ ∞ := ((measure_mono hPsub).trans_lt p.mass_finite.lt_top).ne
+  have hpQ : p.mass Q ≠ ∞ := ((measure_mono hQsub).trans_lt p.mass_finite.lt_top).ne
+  let μP : Measure X := if p.Priced M then p.mass.restrict P else (RealTree.lengthMeasure X).restrict P
+  let μQ : Measure X := if p.Priced M then p.mass.restrict Q else (RealTree.lengthMeasure X).restrict Q
+  have hmassP : μP P ≠ ∞ := by
+    dsimp only [μP]
+    split_ifs
+    · rwa [Measure.restrict_apply hPcomp.isClosed.measurableSet, inter_self]
+    · rwa [Measure.restrict_apply hPcomp.isClosed.measurableSet, inter_self]
+  have hmassQ : μQ Q ≠ ∞ := by
+    dsimp only [μQ]
+    split_ifs
+    · rwa [Measure.restrict_apply hQcomp.isClosed.measurableSet, inter_self]
+    · rwa [Measure.restrict_apply hQcomp.isClosed.measurableSet, inter_self]
+  have hP8 : 8 < (RealTree.lengthMeasure X P).toReal := by linarith
+  have hQ8 : 8 < (RealTree.lengthMeasure X Q).toReal := by linarith
+  have hInt : IntegrableOn M (Ioo (0 : ℝ) 1) volume :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp hmono.intervalIntegrable
+  have hPnonneg : 0 ≤ BalancedRefinement.deficit μP P := by
+    dsimp only [μP]
+    split_ifs with hprice
+    · let : IsFiniteMeasure (p.mass.restrict P) := isFiniteMeasure_restrict.mpr hpP
+      exact deficit_nonneg_of_commonPrice h hPcomp ⟨x, hxP⟩ hPconv _
+        (hprice.restrict hPsub) hInt hPfinite hprimitive hP8
+    · simp [BalancedRefinement.deficit,
+        Measure.restrict_apply hPcomp.isClosed.measurableSet]
+  have hQnonneg : 0 ≤ BalancedRefinement.deficit μQ Q := by
+    dsimp only [μQ]
+    split_ifs with hprice
+    · let : IsFiniteMeasure (p.mass.restrict Q) := isFiniteMeasure_restrict.mpr hpQ
+      exact deficit_nonneg_of_commonPrice h hQcomp ⟨p.root, hrQ⟩ hQconv _
+        (hprice.restrict hQsub) hInt hQfinite hprimitive hQ8
+    · simp [BalancedRefinement.deficit,
+        Measure.restrict_apply hQcomp.isClosed.measurableSet]
+  let left : Piece X :=
+    { carrier := P
+      mass := μP
+      root := x
+      root_mem := hxP
+      compact := hPcomp
+      mass_finite := hmassP
+      finiteSpan := ⟨n, pSample, hP⟩
+      deficit_nonneg := hPnonneg }
+  let right : Piece X :=
+    { carrier := Q
+      mass := μQ
+      root := p.root
+      root_mem := hrQ
+      compact := hQcomp
+      mass_finite := hmassQ
+      finiteSpan := ⟨n, qSample, hQ⟩
+      deficit_nonneg := hQnonneg }
+  have hadd := measure_union_add_inter (μ := RealTree.lengthMeasure X) P
+    hQcomp.isClosed.measurableSet
+  rw [hunion', hinter, skeletal_length_singleton h x, add_zero] at hadd
+  have haddR := congrArg ENNReal.toReal hadd
+  rw [ENNReal.toReal_add hPfinite hQfinite] at haddR
+  change (RealTree.lengthMeasure X p.carrier).toReal =
+    (RealTree.lengthMeasure X P).toReal + (RealTree.lengthMeasure X Q).toReal at haddR
+  have hlength : left.length + right.length = p.length := by
+    change (RealTree.lengthMeasure X P).toReal +
+      (RealTree.lengthMeasure X Q).toReal =
+        (RealTree.lengthMeasure X p.carrier).toReal
+    exact haddR.symm
+  have hdef := BalancedRefinement.deficit_restrict_add_deficit_sub_atom h p.mass
+    hPcomp hQcomp hunion' hinter p.mass_finite hparent
+  refine ⟨{
+    left := left
+    right := right
+    cutPoint := x
+    left_root := rfl
+    right_root := rfl
+    union := hunion'
+    inter := hinter
+    length_left := by change (RealTree.lengthMeasure X P).toReal ≤ _; linarith
+    length_right := by change (RealTree.lengthMeasure X Q).toReal ≤ _; linarith
+    length_sum := hlength
+    deficit_sum_le := ?_ }, ?_⟩
+  · change BalancedRefinement.deficit μP P + BalancedRefinement.deficit μQ Q ≤
+      BalancedRefinement.deficit p.mass p.carrier
+    by_cases hprice : p.Priced M
+    · rw [show μP = p.mass.restrict P by simp [μP, hprice],
+        show μQ = p.mass.restrict Q by simp [μQ, hprice], hdef]
+      linarith [ENNReal.toReal_nonneg (a := p.mass {x})]
+    · have hPdef : BalancedRefinement.deficit μP P = 0 := by
+        simp [μP, hprice, BalancedRefinement.deficit,
+          Measure.restrict_apply hPcomp.isClosed.measurableSet]
+      have hQdef : BalancedRefinement.deficit μQ Q = 0 := by
+        simp [μQ, hprice, BalancedRefinement.deficit,
+          Measure.restrict_apply hQcomp.isClosed.measurableSet]
+      rw [hPdef, hQdef, add_zero]
+      exact p.nonneg
+  · intro hprice
+    constructor
+    · have hmass : μP = p.mass.restrict P := by simp [μP, hprice]
+      have hpnonneg : IsFiniteMeasure μP := by rw [hmass]; exact isFiniteMeasure_restrict.mpr hpP
+      refine ⟨⟨hpnonneg, ?_, ?_⟩, hPsub, hmass⟩
+      · change μP = μP.restrict P
+        rw [hmass, Measure.restrict_restrict_of_subset Subset.rfl]
+      · change ∀ a ∈ P, ∀ s ∈ Ioo 0 1, (μP (closedBall a s)).toReal ≤ M s
+        simpa only [hmass] using hprice.restrict hPsub
+    · have hmass : μQ = p.mass.restrict Q := by simp [μQ, hprice]
+      have hqnonneg : IsFiniteMeasure μQ := by rw [hmass]; exact isFiniteMeasure_restrict.mpr hpQ
+      refine ⟨⟨hqnonneg, ?_, ?_⟩, hQsub, hmass⟩
+      · change μQ = μQ.restrict Q
+        rw [hmass, Measure.restrict_restrict_of_subset Subset.rfl]
+      · change ∀ a ∈ Q, ∀ s ∈ Ioo 0 1, (μQ (closedBall a s)).toReal ≤ M s
+        simpa only [hmass] using hprice.restrict hQsub
+
+end Refinement
+
+namespace EightySevenPrice
+
+noncomputable def rule (h : TreeMetric X) {M : ℝ → ℝ}
+    (hmono : Monotone M) (hprimitive : PriceCalculus.primitive M 1 ≤ 1) :
+    ∀ p : Piece X, Refinement p :=
+  Refinement.ofBalancedCut fun p hp =>
+    (Refinement.exists_eightySeven_pricedCut h hmono hprimitive p hp.2).choose
+
+theorem rule_children (h : TreeMetric X) {M : ℝ → ℝ}
+    (hmono : Monotone M) (hprimitive : PriceCalculus.primitive M 1 ≤ 1)
+    {p : Piece X} (hp : p.Priced M)
+    {q : Piece X} (hq : q ∈ (EightySevenPrice.rule h hmono hprimitive p).children) :
+    q.Priced M ∧ q.mass = q.mass.restrict q.carrier ∧
+      q.carrier ⊆ p.carrier ∧ q.mass = p.mass.restrict q.carrier := by
+  classical
+  by_cases hcut : p.NeedsCut
+  · simp only [EightySevenPrice.rule, Refinement.ofBalancedCut, hcut] at hq
+    let c := (Refinement.exists_eightySeven_pricedCut h hmono hprimitive p hcut.2).choose
+    have hc := (Refinement.exists_eightySeven_pricedCut h hmono hprimitive p
+      hcut.2).choose_spec hp
+    change q ∈ [c.left, c.right] at hq
+    rcases List.mem_cons.mp hq with rfl | hq
+    · exact ⟨hc.1.1, EightySevenPrice.supported_of_mass_eq hc.1.2.2, hc.1.2.1, hc.1.2.2⟩
+    · have hq' : q = c.right := by simpa using hq
+      subst q
+      exact ⟨hc.2.1, EightySevenPrice.supported_of_mass_eq hc.2.2.2, hc.2.2.1, hc.2.2.2⟩
+  · simp only [EightySevenPrice.rule, Refinement.ofBalancedCut, hcut] at hq
+    change q ∈ [p] at hq
+    have hqp : q = p := by simpa using hq
+    subst q
+    exact ⟨hp, hp.2.1, Subset.rfl, hp.2.1⟩
+
+theorem mem_iterate_priced (h : TreeMetric X) {M : ℝ → ℝ}
+    (hmono : Monotone M) (hprimitive : PriceCalculus.primitive M 1 ≤ 1)
+    (n : ℕ) {ps : List (Piece X)}
+    (hprice : ∀ p ∈ ps, p.Priced M)
+    {q : Piece X} (hq : q ∈ iterate (EightySevenPrice.rule h hmono hprimitive) n ps) :
+    q.Priced M ∧ q.mass = q.mass.restrict q.carrier ∧
+      ∃ p ∈ ps, q.carrier ⊆ p.carrier ∧ q.mass = p.mass.restrict q.carrier := by
+  induction n generalizing ps q with
+  | zero =>
+      exact ⟨hprice q hq, (hprice q hq).2.1, q, hq, Subset.rfl, (hprice q hq).2.1⟩
+  | succ n ih =>
+      obtain ⟨p, hp, hqchildren⟩ := List.mem_flatMap.mp hq
+      have hparent := ih hprice (q := p) hp
+      have hchild := EightySevenPrice.rule_children h hmono hprimitive hparent.1 hqchildren
+      refine ⟨hchild.1, hchild.2.1, ?_⟩
+      obtain ⟨a, ha, hsub, hmass⟩ := hparent.2.2
+      refine ⟨a, ha, hchild.2.2.1.trans hsub, ?_⟩
+      calc
+        q.mass = p.mass.restrict q.carrier := hchild.2.2.2
+        _ = (a.mass.restrict p.carrier).restrict q.carrier :=
+          congrArg (fun μ : Measure X => μ.restrict q.carrier) hmass
+        _ = a.mass.restrict q.carrier :=
+          Measure.restrict_restrict_of_subset hchild.2.2.1
+
+end EightySevenPrice
+
+namespace RefinementTreeProofs
+
+/-- The common-price 87-level refinement, with restricted-mass origins. -/
+theorem eightySeven_refinement_of_price (h : TreeMetric X) {M : ℝ → ℝ}
+    (hmono : Monotone M) (hprimitive : PriceCalculus.primitive M 1 ≤ 1)
+    {ps : List (Piece X)} {S : Set X} {r : X} {k : ℝ}
+    (hk : 0 < k) (ha : RootedAssembly ps S r)
+    (hsum : totalDeficit ps ≤ 14 * FixedMesh.mesh * k)
+    (hL : ∀ p ∈ ps, p.length ≤ 4 * FixedMesh.pieceLength)
+    (hcount : (ps.length : ℝ) ≤ k / FixedMesh.pieceLength)
+    {p₀ : Piece X} (hp₀ : p₀ ∈ ps) (htyp₀ : p₀.deficit ≤ FixedMesh.typicalDeficit)
+    (hprice : ∀ p ∈ ps, p.Priced M) :
+    let qs := iterate (EightySevenPrice.rule h hmono hprimitive) 87 ps
+    PointAssembly (qs.map Piece.carrier) S ∧
+    totalLength qs = totalLength ps ∧
+    totalDeficit qs ≤ 14 * FixedMesh.mesh * k ∧
+    p₀ ∈ qs ∧
+    (qs.length : ℝ) < 7 * FixedMesh.shortCoreScale * k ∧
+    (∀ q ∈ qs, FixedMesh.typicalDeficit < q.deficit → q.length ≤ 24) ∧
+    (∑ i ∈ Finset.univ.filter (fun i : Fin qs.length =>
+      FixedMesh.typicalDeficit < (qs.get i).deficit), (qs.get i).length) <
+        2 * FixedMesh.shortCoreScale * k ∧
+    (∀ q ∈ qs, q.Priced M) ∧
+    (∀ q ∈ qs, ∃ p ∈ ps, q.carrier ⊆ p.carrier ∧
+      q.mass = p.mass.restrict q.carrier) := by
+  have hmain := eightySeven_refinement (EightySevenPrice.rule h hmono hprimitive)
+    hk ha hsum hL hcount hp₀ htyp₀
+  dsimp only at hmain ⊢
+  rcases hmain with ⟨hassembly, hlength, hdeficit, hmem, hcard, hbad, hbadSum⟩
+  refine ⟨hassembly, hlength, hdeficit, hmem, hcard, hbad, hbadSum, ?_, ?_⟩
+  · intro q hq
+    exact (EightySevenPrice.mem_iterate_priced h hmono hprimitive 87 hprice hq).1
+  · intro q hq
+    exact (EightySevenPrice.mem_iterate_priced h hmono hprimitive 87 hprice hq).2.2
+
+end RefinementTreeProofs
+end Burning.RefinementTree
