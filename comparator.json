@@ -2,8 +2,8 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "Burning.theorem_1_1",
-    "Burning.theorem_1_2"
+    "Burning.theorem_1_1_explicit",
+    "Burning.theorem_1_2_explicit"
   ],
   "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
 }

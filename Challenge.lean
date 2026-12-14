@@ -10,7 +10,7 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.Positivity
 
 /-!
-# The burning number conjecture for sufficiently large graphs
+# The burning number conjecture is true for sufficiently large graphs
 
 This statement file records the two main theorems. The proof development is
 in the Burning library.
@@ -57,19 +57,21 @@ def Covers (S : Set X) (k : ℕ) : Prop :=
 
 end Geometry
 
-/-- Theorem 1.1. Every sufficiently large finite connected graph admits a
-burning sequence of length at most the ceiling of the square root of its order. -/
-theorem theorem_1_1 :
-    ∃ n₀ : ℕ, ∀ {V : Type} [Fintype V] (G : SimpleGraph V),
-      G.Connected → n₀ ≤ Fintype.card V →
+/-- Theorem 1.1. Every finite connected graph on more than `(10^87 - 1)^2`
+vertices admits a burning sequence of length at most the ceiling of the square
+root of its order. -/
+theorem theorem_1_1_explicit :
+    ∀ {V : Type} [Fintype V] (G : SimpleGraph V),
+      G.Connected → (10^87 - 1)^2 < Fintype.card V →
       burningNumber G ≤ ⌈Real.sqrt (Fintype.card V)⌉₊ := by
   sorry
 
-/-- Theorem 1.2. A compact real tree of length at most (k^2) is covered
-by balls with radii (j + 1/2) for (0 ≤ j < k), once (k) is large enough. -/
-theorem theorem_1_2 :
-    ∃ k₀ : ℕ, ∀ k ≥ k₀, ∀ (X : Type u) [MetricSpace X] [CompactSpace X] [Nonempty X],
-      TreeMetric X → LengthLE (univ : Set X) ((k : ℝ)^2) → Covers (univ : Set X) k := by
+/-- Theorem 1.2. For every `k ≥ 10^87`, a nonempty compact real tree of length
+at most `k^2` is covered by closed balls of radii `j + 1/2` for `0 ≤ j < k`. -/
+theorem theorem_1_2_explicit :
+    ∀ k : ℕ, 10^87 ≤ k →
+      ∀ (X : Type u) [MetricSpace X] [CompactSpace X] [Nonempty X],
+        TreeMetric X → LengthLE (univ : Set X) ((k : ℝ)^2) → Covers (univ : Set X) k := by
   sorry
 
 end Burning
