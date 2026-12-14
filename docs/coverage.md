@@ -1,15 +1,18 @@
 # Proof correspondence
 
-- Theorem 1.1. The graph-to-real-tree construction and rounding of centres
-  establish `Burning.graph_target_of_compact_target`. Its hypothesis is the
-  full compact-tree theorem.
-- Theorem 1.2. `Burning.compact_of_cases` derives the target from an eventual
-  geometric alternative and two finite-tree covering results.
-- The geometric alternative needed from Proposition 1.4 is proved by
-  `Burning.alternative`, with both the few-leaf and large-packing conclusions.
+- Theorem 1.1 is proved by `Burning.theorem_1_1`. The graph-to-real-tree
+  construction and rounding of centres establish
+  `Burning.graph_target_of_compact_target`, which applies Theorem 1.2.
+- Theorem 1.2 is proved by `Burning.theorem_1_2`. The compactness argument
+  `Burning.compact_of_cases` combines the eventual geometric alternative and
+  the two finite-tree covering results.
+- `Burning.alternative` proves the specialization of Proposition 1.4 used in
+  Theorem 1.2, with $\epsilon=10^{-32}$ and $B=10^{34}$. It gives both the
+  few-leaf and large-packing conclusions at the required thresholds.
 - Proposition 1.5 is proved by `Burning.few_case`.
-- Proposition 1.6 is still open. The strict separated-leaf cover from
-  Section 6 and the central exception-set construction from Section 7 are proved.
+- Proposition 1.6 is proved by `Burning.many_case`. It builds the raised tree
+  from extremal packings, handles the regular and zero-defect allocations and
+  projects the resulting labelled cover onto the original tree.
 
 ## Checked proof components
 
@@ -29,5 +32,8 @@
 - The terminal branches and the residual depth estimate in Lemmas 6.1 and
   6.2 are formalized. Lean checks the charged branch split, the odd-width
   assignment, and the final geometric cover for strictly separated leaves.
+- In Section 7, Lean checks the append-set budget, the central exception
+  assignment, the disjoint triple supply, the initial allocations, and the
+  ordering of the final groups. The final assembly accounts for every label.
 - A sequence sharing one price and satisfying the typical-piece limit
   condition meets the original interval or star alternative.

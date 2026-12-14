@@ -29,7 +29,7 @@ structure DeepestCover (S : Set X) (o : X) (D : Finset X) (r : ℝ) where
   cover : ∀ x ∈ D, ∃ m ∈ marks, dist x (centres m) ≤ r
 
 /-- A largest finite strict `2 * r`-separated subset of the demands. -/
-def IsMaximumPacking (D P : Finset X) (r : ℝ) : Prop :=
+@[expose] def IsMaximumPacking (D P : Finset X) (r : ℝ) : Prop :=
   P ⊆ D ∧ (P : Set X).Pairwise (fun x y ↦ 2 * r < dist x y) ∧
     ∀ Q : Finset X, Q ⊆ D →
       (Q : Set X).Pairwise (fun x y ↦ 2 * r < dist x y) → Q.card ≤ P.card

@@ -1,6 +1,6 @@
 name = "burning"
 version = "0.1.0"
-defaultTargets = ["Burning"]
+defaultTargets = ["Burning", "Solution"]
 
 [leanOptions]
 autoImplicit = false

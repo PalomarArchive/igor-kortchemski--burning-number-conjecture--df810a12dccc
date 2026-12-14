@@ -22,7 +22,7 @@ theorem segment_self_eq_singleton (a : X) : segment a a = {a} := by
   · rintro rfl
     simp
 
-private theorem span_two_eq_segment (a b : X) : span ![a, b] = segment a b := by
+theorem span_two_eq_segment (a b : X) : span ![a, b] = segment a b := by
   apply Subset.antisymm
   · intro z hz
     obtain ⟨i, j, hz⟩ := mem_iUnion₂.mp hz

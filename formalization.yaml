@@ -16,11 +16,23 @@ sources:
     relationship: "formalizes"
 status:
   scope: >-
-    Work in progress. The two main theorems are specified in the Challenge.
-    The Solution contains verified reductions and auxiliary lemmas.
+    The Solution proves Theorems 1.1 and 1.2. The development includes their
+    finite-graph realization, compactness reduction, eventual geometric
+    alternative, and two covering cases.
   sorry_count: 0
   sorry_in_definitions: 0
-  axioms: []
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Burning.theorem_1_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Burning.theorem_1_2"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 automation:
   methods:
     - method: "agent"
@@ -35,24 +47,27 @@ automation:
   spend_usd: "subscription-based"
   notes: "The Lean kernel checks the compiled modules."
 fidelity:
-  divergences: "The exact main statements are present in the Challenge. Their proof development is incomplete."
+  divergences: >-
+    The compact-tree statement uses the four-point and midpoint characterization
+    and expresses the length bound through finite spans. The graph statement
+    defines burning by reachability from indexed ignition vertices.
 review:
-  status: "draft"
+  status: "agent-reviewed"
   reviewers:
     - "GPT-6.3 Astra"
     - "Gemini 4 Carbon High"
-  notes: "Blind provisional reviews approved the two main statements. The proof review remains incomplete."
+  notes: "Independent provisional agent reviews approved the two main statements. Human ratification is pending."
 alignment:
   namespace: "Burning"
   statements:
     - source: "Theorem 1.1"
       lean: "Burning.theorem_1_1"
-      module: "Challenge"
-      status: "partial"
-      note: "The graph bound follows from the open compact-tree covering bound."
+      module: "Solution"
+      status: "proved"
+      note: "Finite graph realization and rounding reduce the graph bound to the compact-tree covering theorem."
     - source: "Theorem 1.2"
       lean: "Burning.theorem_1_2"
-      module: "Challenge"
-      status: "partial"
-      note: "The finite-to-compact reduction is checked. The covering cases remain open."
+      module: "Solution"
+      status: "proved"
+      note: "The geometric alternative and both finite-tree cases give the compact-tree cover."
 acknowledgements: "Lean, Mathlib and random-trees-lean."

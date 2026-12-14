@@ -428,8 +428,9 @@ theorem exists_close_group_representative_cover (tree : TreeMetric X) {T : Set X
     (hNear : ∀ x ∈ d.connectorWithGrafts tree T, ∃ i, dist x (d.site i) ≤ L₀) :
     ∃ D ⊆ groupᶜ, (D.card : ℝ) ≤ max 1 (2 * (RealTree.lengthMeasure X d.connector).toReal / a) ∧
       ∃ c ∈ T, ∃ rep : D → T,
-        T ⊆ (closedBall c R ∪ ⋃ i : D, closedBall (rep i).val (R - S)) ∪
-          ⋃ i : {i : ι // i ∉ group ∪ D}, d.privateTree tree T i := by
+        (T ⊆ (closedBall c R ∪ ⋃ i : D, closedBall (rep i).val (R - S)) ∪
+          ⋃ i : {i : ι // i ∉ group ∪ D}, d.privateTree tree T i) ∧
+        (∀ i ∈ group, d.privateTree tree T i ⊆ closedBall c R) := by
   obtain ⟨D, hDsub, hDnet, hDcard⟩ := d.exists_site_representatives tree groupᶜ hSep ha
   obtain ⟨c, hc, hPairCover⟩ := d.exists_close_pair_central_ball tree hT hConv sites hSep group hGroup
     w hw hHeight (fun i _ x hx y hy => (hWithin i x hx y hy).trans (by linarith only [hS]))
@@ -443,7 +444,8 @@ theorem exists_close_group_representative_cover (tree : TreeMetric X) {T : Set X
       (by linarith only [hReach]) (by linarith only [hReach, hS])
     exact ⟨⟨p, hp⟩, hCover⟩
   choose rep hRepCover using hReps
-  refine ⟨D, hDsub, hDcard, c, hc, rep, ?_⟩
+  refine ⟨D, hDsub, hDcard, c, hc, rep, ?_, fun i hi z hz =>
+    hPairCover (Or.inr (mem_iUnion_of_mem ⟨i, hi⟩ hz))⟩
   intro z hz
   rw [d.ambient_eq_connectorWithGrafts_union_privateTrees tree (ambient := T) hSep] at hz
   rcases hz with hz | hz
@@ -481,8 +483,11 @@ theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
     {i j : ι} (hij : i ≠ j) (hPair : dist (w i) (w j) ≤ 2 * R) :
     ∃ (D : Finset ι), D ⊆ ({i, j} : Finset ι)ᶜ ∧ D.card < 10 ∧
       ∃ c ∈ T, ∃ rep : D → T,
-        T ⊆ (closedBall c R ∪ ⋃ l : D, closedBall (rep l).val (R - (2000 : ℝ) * H)) ∪
-          ⋃ l : {l : ι // l ∉ ({i, j} : Finset ι) ∪ D}, d.privateTree tree T l := by
+        (T ⊆ (closedBall c R ∪ ⋃ l : D, closedBall (rep l).val (R - (2000 : ℝ) * H)) ∪
+          ⋃ l : {l : ι // l ∉ ({i, j} : Finset ι) ∪ D}, d.privateTree tree T l) ∧
+        (∀ l ∈ ({i, j} : Finset ι), d.privateTree tree T l ⊆ closedBall c R) ∧
+        (∀ l x, x ∈ d.privateTree tree T l → ∀ y, y ∈ d.privateTree tree T l →
+          dist x y ≤ 2 * (R - (2000 : ℝ) * H)) := by
   let : Nontrivial ι := ⟨⟨i, j, hij⟩⟩
   let μ := RealTree.lengthMeasure X
   let F := indexedTreeSpan mark
@@ -568,7 +573,7 @@ theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
     linarith only [hdist, hb', d.privateTree_off_length tree hF hUfin l, d.stemLength_le l, hPbound]
   have hNear (x : X) (hx : x ∈ d.connectorWithGrafts tree T) : ∃ l, dist x (d.site l) ≤ L₀ :=
     d.exists_site_dist_le_of_central_grafts tree hUconv hF hUfin hSep hBudget ⟨hTU hx.1, hx.2⟩
-  obtain ⟨D, hDsub, hDcard, c, hc, rep, hCover⟩ :=
+  obtain ⟨D, hDsub, hDcard, c, hc, rep, hCover, hPairCover⟩ :=
     d.exists_close_group_representative_cover tree hT hTconv sites hSep group
       ⟨i, Finset.mem_insert_self _ _⟩ w hw hHeight hBetween hTip ha hS hOffsets
       (fun l _ => hMargin l) hReach hWithin hCentral hNear
@@ -577,7 +582,7 @@ theorem exists_close_pair_exceptional_cover (tree : TreeMetric X) {T U : Set X}
     dsimp only [a]
     linarith only [hKΔ, hΔ, hk]
   have hDcard' : (D.card : ℝ) < 10 := hDcard.trans_lt (max_lt_iff.mpr ⟨by norm_num, hNetBound⟩)
-  exact ⟨D, hDsub, by exact_mod_cast hDcard', c, hc, rep, hCover⟩
+  exact ⟨D, hDsub, by exact_mod_cast hDcard', c, hc, rep, hCover, hPairCover, hWithin⟩
 
 end CappedTerminalSites
 
