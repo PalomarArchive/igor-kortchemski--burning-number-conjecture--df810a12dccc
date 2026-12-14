@@ -128,6 +128,7 @@ theorem finite_core_leaves_of_excess_length (h : TreeMetric X) {S : Set X}
   refine ⟨hfin.toFinset, hfin.coe_toFinset, bound _ ?_⟩
   exact hfin.coe_toFinset.subset
 
+omit [CompactSpace X] in
 /-- In a cover by finitely many pieces, the length missed by a union of
 chosen segments is bounded by the sum of the missed lengths in each piece. -/
 theorem measure_sdiff_segments_le (S : Set X) (P : I → Set X) (p q : I → X)

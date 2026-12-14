@@ -23,10 +23,10 @@ variable {ι : Type*} [Fintype ι] {H : ℝ}
 variable (F : ShallowSweepFamily ι H)
 
 /-- The leftmost point of the graft attached at `i`. -/
-def leftEndpoint (i : ι) : ℝ := F.position i - F.height i
+@[expose] def leftEndpoint (i : ι) : ℝ := F.position i - F.height i
 
 /-- The rightmost point of the graft attached at `i`. -/
-def rightEndpoint (i : ι) : ℝ := F.position i + F.height i
+@[expose] def rightEndpoint (i : ι) : ℝ := F.position i + F.height i
 
 /-- The grafts whose right endpoints are not covered by a sweep ending at `u`. -/
 noncomputable def missed (s : Finset ι) (u : ℝ) : Finset ι := by
@@ -356,7 +356,7 @@ private theorem sum_le_mul_add_two_of_two_separated
 namespace SweepOverlap
 
 /-- The real width associated with label `j` in §5.2. -/
-def oddWidth (j : ℕ) : ℝ := 2 * (j : ℝ) + 1
+@[expose] def oddWidth (j : ℕ) : ℝ := 2 * (j : ℝ) + 1
 
 theorem two_le_abs_oddWidth_sub {j l : ℕ} (hjl : j ≠ l) :
     2 ≤ |oddWidth j - oddWidth l| := by
@@ -377,7 +377,7 @@ theorem two_le_abs_oddWidth_sub {j l : ℕ} (hjl : j ≠ l) :
       linarith
 
 /-- One attachment's contribution for a candidate width, zero outside the straddling test. -/
-noncomputable def candidateContribution (c x h w : ℝ) : ℝ := by
+@[expose] noncomputable def candidateContribution (c x h w : ℝ) : ℝ := by
   classical
   exact if x - h < c + w ∧ c + w < x + h then c + w - x + h else 0
 

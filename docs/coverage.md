@@ -18,7 +18,10 @@
   formalized with their explicit hypotheses.
 - The balanced bounded-length decomposition, exact contour coding, and
   passage of finite measures and distances to a contour limit are formalized.
-  The exact mass/length identity still uses the explicit mass inequality.
-- The lower-scale recursion, compact-to-atomic mass reduction, and the
-  strict-contact classification are developed in separate modules. Their
-  remaining obligations are tracked by the theorem dependencies.
+  The equality criterion for mass and length in the limit is formalized.
+- The finite atomic mass estimate and its extension to compact subtrees
+  are formalized. Positive first contact forces a finite unit star.
+- The cut partition and the length savings in Section 5.1 are formalized,
+  along with a single shallow sweep step in either direction.
+- The terminal branches and the residual depth estimate in Lemmas 6.1 and
+  6.2 are formalized.
