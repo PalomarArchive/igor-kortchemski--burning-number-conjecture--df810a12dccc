@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Draft. Confirm the formalizer and maintainer bylines and the code license
+# before schema validation or intake.
+version: "v0.4"
+project:
+  name: "The burning number conjecture for sufficiently large graphs"
+  description: >-
+    Lean development for the eventual burning bound of finite connected graphs
+    and the associated covering problem for compact real trees.
+classification:
+  arxiv: ["math.CO", "math.LO"]
+  msc2020: ["05C12", "05C05", "03B35"]
+sources:
+  - title: "The burning number conjecture for sufficiently large graphs"
+    type: "manuscript"
+    relationship: "formalizes"
+status:
+  scope: >-
+    Work in progress. The two main theorems are specified in the Challenge.
+    The Solution contains verified reductions and auxiliary lemmas.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["Kimi K3.1 Pro", "Codex"]
+      framework: "Lean autoformalization skills"
+      tool_setup: "Lean 4, Mathlib and the random-trees library"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "subscription-based"
+        hardware: "local machine and model APIs"
+        prompting_notes: "Independently checked proof modules"
+  spend_usd: "subscription-based"
+  notes: "The Lean kernel checks the compiled modules."
+fidelity:
+  divergences: "The exact main statements are present in the Challenge. Their proof development is incomplete."
+review:
+  status: "draft"
+  reviewers:
+    - "none"
+  notes: "See the local development for the statement-review record."
+alignment:
+  namespace: "Burning"
+  statements:
+    - source: "Theorem 1.1"
+      lean: "Burning.theorem_1_1"
+      module: "Challenge"
+      status: "partial"
+      note: "The graph bound follows from the open compact-tree covering bound."
+    - source: "Theorem 1.2"
+      lean: "Burning.theorem_1_2"
+      module: "Challenge"
+      status: "partial"
+      note: "The finite-to-compact reduction is checked. The covering cases remain open."
+acknowledgements: "Lean, Mathlib and random-trees-lean."
