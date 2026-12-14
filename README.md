@@ -1,32 +1,33 @@
 # The burning number conjecture for sufficiently large graphs
 
-A Lean 4 development for the eventual exact burning bound on finite connected
+A Lean 4 formalization of the eventual exact burning bound for finite connected
 graphs and the corresponding covering theorem for compact real trees.
 
-**Draft status.** The library proves the finite graph-tree realization and
-reduces the graph theorem to the compact real-tree theorem. The compact
-real-tree proof still requires the eventual geometric alternative and the two
-covering cases. See the [mathematical correspondence](docs/coverage.md).
+The local candidate proves the graph-to-tree reduction, the eventual geometric
+alternative, and the few-leaf covering case. The compact real-tree theorem and
+its graph corollary still require the many-mark covering case. The
+[proof correspondence](docs/coverage.md) records the verified components.
 
-## Results
+## Statements
 
 | Manuscript | Statement | Proof status |
 | --- | --- | --- |
-| Theorem 1.1 | The burning number of every sufficiently large connected graph with (n) vertices is at most (lceilsqrt nceil). | Reduced to Theorem 1.2 |
-| Theorem 1.2 | For all sufficiently large (k), a nonempty compact real tree of length at most (k^2) is covered by one closed ball of radius (j+1/2) for each (0 leq j < k). | Open |
+| Theorem 1.1 | Every sufficiently large connected graph with $n$ vertices has burning number at most $\lceil\sqrt{n}\rceil$. | Reduced to Theorem 1.2 |
+| Theorem 1.2 | For all sufficiently large $k$, a nonempty compact real tree of length at most $k^2$ is covered by one closed ball of radius $j+1/2$ for each $0\le j<k$. | Many-mark case pending |
 
-The [Challenge](Challenge.lean) gives the two statements. The proof development
+The [Challenge](Challenge.lean) contains the two statements. The proof library
 starts at [Burning.lean](Burning.lean).
 
 ## Build
 
-With the pinned Lean toolchain installed, run:
+With the pinned Lean toolchain installed, run the following commands.
 
 ```sh
 lake exe cache get
-lake build
+lake build Burning Solution
+lake build Challenge
 ```
 
-The Challenge is a separate target with two statement placeholders. The draft
-Comparator configuration selects those statements. Both need corresponding
-proofs in the Solution before Comparator can pass.
+The Challenge target contains two intentional statement placeholders. The draft
+Comparator configuration selects those statements and requires the completed
+proofs in the Solution.
