@@ -51,6 +51,8 @@ theorem endpoint_interior_toReal_decomposition (h : TreeMetric X)
       rw [show (μ U).toReal = _ from
         add_toReal_of_disjoint (disjoint_endpointCells h hvw) hBm (hf hAS) (hf hBS)]
 
+
+
 variable (d : FiniteArcGraftData S (segment v w) ι)
 
 /-- The skeletal length of the interior region is the length of the arc
@@ -145,5 +147,132 @@ theorem short_grafts_subset_midpoint_ball (h : TreeMetric X)
     ((d.height_bound i x hx.1).trans (d.height_le_ell i)).trans
       (le_of_not_gt (Finset.mem_filter.mp hi).2)
   linarith only [dist_triangle x (d.base i) c, hheight, hclose (d.base_mem_arc i), hu]
+
+
+/-- The total length of the interior grafts is bounded by the ambient
+skeletal length. -/
+theorem interior_graft_length_le (h : TreeMetric X) {L : ℝ}
+    (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L) :
+    ∑ i ∈ d.interiorIndices, d.ell i ≤ L := by
+  have hfin : RealTree.lengthMeasure X S ≠ ∞ := by rw [hL]; exact ENNReal.ofReal_ne_top
+  have hle := measure_mono (μ := RealTree.lengthMeasure X)
+    (inter_subset_left.trans inter_subset_left :
+      treeDirection S v w ∩ treeDirection S w v ⊆ S)
+  have hreal := (ENNReal.toReal_le_toReal
+    (ne_top_of_le_ne_top hfin hle) hfin).mpr hle
+  rw [d.interior_length_decomposition h hfin, hL,
+    ENNReal.toReal_ofReal (by linarith : 0 ≤ L)] at hreal
+  linarith [dist_nonneg (x := v) (y := w)]
+
+/-- At the source's small arc scales, the open arc together with all grafts
+of length at most one half has mass at most `151 / 100`. -/
+theorem short_graft_mass_le (h : TreeMetric X) (σ : Measure X) [IsFiniteMeasure σ]
+    (hS : IsCompact S)
+    (hSconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
+    {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L)
+    (hmass : L - δ ≤ (σ S).toReal) (hδ : 0 < δ)
+    (hδmax : δ ≤ 10 ^ (-35 : ℤ))
+    {M : ℝ → ℝ} (hmono : Monotone M) (hbudget : PriceCalculus.primitive M 1 ≤ 1)
+    (hprice : ∀ c ∈ S, ∀ r ∈ Ioo (0 : ℝ) 1, (σ (closedBall c r)).toReal ≤ M r)
+    (hv : v ∈ S) (hw : w ∈ S) (hu : 0 < dist v w) (husmall : dist v w ≤ 1 / 100) :
+    (σ (openArc v w ∪ ⋃ i ∈ d.interiorIndices.filter
+      (fun i ↦ ¬(1 / 2 : ℝ) < d.ell i), d.openBranch i)).toReal ≤ 151 / 100 := by
+  let r := (1 + dist v w) / 2
+  have hr : r ∈ Ioo (0 : ℝ) 1 := by
+    dsimp [r]
+    constructor <;> linarith
+  have hrL : 2 * r ≤ L := by dsimp [r]; linarith
+  have hfin : RealTree.lengthMeasure X S ≠ ∞ := by rw [hL]; exact ENNReal.ofReal_ne_top
+  have hInt : IntegrableOn M (Ioo (0 : ℝ) 1) volume :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp hmono.intervalIntegrable
+  let : CompactSpace S := isCompact_iff_compactSpace.mp hS
+  let : Nonempty S := ⟨v, hv⟩
+  have hquad0 := mass_bound_subtree_of_finiteAtomic h hS ⟨v, hv⟩ hSconv σ hprice hInt
+    (finiteAtomicEstimate (treeMetric_subtype h hSconv)) hfin hr.1 hr.2.le (by
+      rwa [hL, ENNReal.toReal_ofReal (by linarith : 0 ≤ L)])
+  rw [hL, ENNReal.toReal_ofReal (by linarith : 0 ≤ L)] at hquad0
+  have hLpos : 0 < L := by linarith
+  have hmul := mul_le_mul_of_nonneg_right hmass (sq_nonneg r)
+  have hquad : (1 - δ / L) * r ^ 2 ≤ PriceCalculus.primitive M r := by
+    rw [show 1 - δ / L = (L - δ) / L by field_simp]
+    rw [div_mul_eq_mul_div]
+    apply (div_le_iff₀ hLpos).mpr
+    nlinarith only [hquad0, hmul]
+  have hM := PriceSlack.price_le_one_add hmono hr hLpos hδ.le hbudget hquad
+  have hden : 0 < L * (1 - r) := mul_pos hLpos (sub_pos.mpr hr.2)
+  have herror : δ / (L * (1 - r)) ≤ 1 / 1000 := by
+    apply (div_le_iff₀ hden).mpr
+    dsimp [r]
+    norm_num at hδmax ⊢
+    nlinarith only [hδmax, h2, husmall]
+  obtain ⟨c, hc, hsub⟩ := d.short_grafts_subset_midpoint_ball h (hArc := dist v w) le_rfl
+  have hcS : c ∈ S := hSconv v hv w hw hc
+  change (σ (openArc v w ∪ ⋃ i ∈ d.interiorIndices.filter
+    (fun i ↦ ¬(1 / 2 : ℝ) < d.ell i), d.openBranch i)).toReal ≤ _
+  calc
+    _ ≤ (σ (closedBall c r)).toReal :=
+      ENNReal.toReal_mono (measure_ne_top σ _) (measure_mono hsub)
+    _ ≤ M r := hprice c hcS r hr
+    _ ≤ 1 + r + δ / (L * (1 - r)) := hM
+    _ ≤ 151 / 100 := by dsimp [r] at *; linarith
+
+
+/-- Saturation and the compact-subtree bound give a length-minus-defect
+lower bound for every direction at a length-core point. -/
+theorem direction_mass_lower {p a : X} (h : TreeMetric X)
+    (σ : Measure X) [IsFiniteMeasure σ] (hS : IsCompact S)
+    (hSconv : ∀ x ∈ S, ∀ y ∈ S, segment x y ⊆ S)
+    {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L)
+    (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
+    (hp : p ∈ lengthCore S L) (ha : a ∈ S) :
+    (RealTree.lengthMeasure X (treeDirection S p a)).toReal - δ ≤
+      (σ (treeDirection S p a)).toReal := by
+  let μ := RealTree.lengthMeasure X
+  let D := treeDirection S p a
+  let C := S \ D
+  have hDS : D ⊆ S := inter_subset_left
+  have hCS : C ⊆ S := sdiff_subset
+  have hfin : μ S ≠ ∞ := by rw [hL]; exact ENNReal.ofReal_ne_top
+  have hμD : μ D ≠ ∞ := ne_top_of_le_ne_top hfin (measure_mono hDS)
+  have hμC : μ C ≠ ∞ := ne_top_of_le_ne_top hfin (measure_mono hCS)
+  have hCm : MeasurableSet C := (isCompact_compl_treeDirection hS p a).isClosed.measurableSet
+  have hμadd := congrArg ENNReal.toReal
+    (measure_union (μ := μ) (disjoint_sdiff_right : Disjoint D C) hCm)
+  have hσadd := congrArg ENNReal.toReal
+    (measure_union (μ := σ) (disjoint_sdiff_right : Disjoint D C) hCm)
+  rw [union_sdiff_cancel hDS, ENNReal.toReal_add hμD hμC, hL,
+    ENNReal.toReal_ofReal (by linarith : 0 ≤ L)] at hμadd
+  rw [union_sdiff_cancel hDS,
+    ENNReal.toReal_add (measure_ne_top σ _) (measure_ne_top σ _)] at hσadd
+  have hCbound : (σ C).toReal ≤ (μ C).toReal :=
+    endpointCell_mass_le_length h σ hS hSconv hL h2 hbound hp ha
+  change (μ D).toReal - δ ≤ (σ D).toReal
+  linarith
+
+/-- Near-arc assembly at the actual geometric data, with the remaining
+open-graft mass estimate isolated as the sole non-price hypothesis. -/
+theorem exists_measurable_near_openArc_of_price (h : TreeMetric X)
+    (σ : Measure X) [IsFiniteMeasure σ] (hS : IsCompact S)
+    (hSconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
+    {L δ : ℝ} (hL : RealTree.lengthMeasure X S = .ofReal L) (h2 : 2 ≤ L)
+    (hmass : L - δ ≤ (σ S).toReal) (hbound : CompactSubtreeMassBound S σ)
+    (hv : v ∈ lengthCore S L) (hw : w ∈ lengthCore S L) (hvw : v ≠ w)
+    (hLmax : L ≤ 4 * 10 ^ 15) (hδ : 0 < δ) (hδmax : δ ≤ 10 ^ (-35 : ℤ))
+    {M : ℝ → ℝ} (hmono : Monotone M) (hbudget : PriceCalculus.primitive M 1 ≤ 1)
+    (hprice : ∀ c ∈ S, ∀ r ∈ Ioo (0 : ℝ) 1, (σ (closedBall c r)).toReal ≤ M r)
+    (husmall : dist v w ≤ 1 / 100)
+    (hgraft : ∀ i ∈ d.interiorIndices, (σ (d.openBranch i)).toReal ≤ d.ell i + δ) :
+    ∃ T : Set X, MeasurableSet T ∧ openArc v w ⊆ T ∧
+      T ⊆ ⋃ a ∈ openArc v w, closedBall a NearArcMass.radius ∧
+      d.projection '' T ⊆ openArc v w ∧
+      dist v w - NearArcMass.radius ≤ (σ T).toReal := by
+  have hL0 : 0 ≤ L := by linarith
+  have hu : 0 < dist v w := dist_pos.mpr hvw
+  have hinitial := d.interior_mass_lower h σ hS hSconv hL h2 hmass hbound hv hw hvw
+  have hlength := d.interior_graft_length_le h hL h2
+  have hshort := d.short_graft_mass_le h σ hS hSconv hL h2 hmass hδ hδmax
+    hmono hbudget hprice hv.1 hw.1 hu husmall
+  exact d.exists_measurable_near_openArc h σ hL0 hLmax hδ hδmax hu.le hlength
+    hinitial hgraft hshort
 
 end Burning.CoreArcGeometry.FiniteArcGraftData
