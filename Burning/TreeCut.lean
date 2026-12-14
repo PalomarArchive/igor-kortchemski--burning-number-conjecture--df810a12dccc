@@ -90,59 +90,45 @@ private theorem exists_minimal_direction_union {ι : Type*} [MeasurableSpace X] 
 
 variable [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- Choose whole forward directions at a deepest vertex. If their total strictly exceeds
-the threshold, the selected directions split into two groups strictly below the threshold. -/
-theorem exists_direction_selection
-    (h : TreeMetric X) (μ : Measure X) {S : Set X} (hS : IsClosed S)
-    (hfinite : μ S ≠ ∞) (hconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
-    {r x : X} (hx : x ∈ S) (hnull : μ {x} = 0) {b : ℝ≥0∞}
-    (hxb : b ≤ μ (descendants S r x))
-    (hmax : ∀ p ∈ S, dist r x < dist r p → μ (descendants S r p) < b) :
-    ∃ A ⊆ descendants S r x \ {x}, directionSaturated S x A ∧ b ≤ μ A ∧ μ A ≤ b + b ∧
+/-- Choose whole directions of mass at most the threshold from a measurable region covered
+by those directions. A minimal selection of mass strictly above the threshold splits into
+two groups whose masses are strictly below it. -/
+theorem exists_bounded_direction_selection
+    (h4 : RealTree.FourPoint X) (μ : Measure X) {S D : Set X} {x : X}
+    (hfinite : μ S ≠ ∞) (hDmeas : MeasurableSet D) (hxD : x ∉ D)
+    (hDS : D ⊆ S) (hDsat : directionSaturated S x D) {b : ℝ≥0∞} (hxb : b ≤ μ D)
+    (hdir : ∀ y ∈ D, μ (treeDirection S x y) ≤ b) :
+    ∃ A ⊆ D, directionSaturated S x A ∧ b ≤ μ A ∧ μ A ≤ b + b ∧
       (b < μ A → ∃ U V : Set X, U ∪ V = A ∧ Disjoint U V ∧
         directionSaturated S x U ∧ directionSaturated S x V ∧ μ U < b ∧ μ V < b) := by
   classical
-  let D := descendants S r x \ {x}
-  have hD₁ : μ D = μ (descendants S r x) := measure_sdiff_null hnull
-  have hDsat : directionSaturated S x D := by
-    intro y z hy hz hgp
-    refine ⟨⟨hz, ancestor_of_same_direction h.1 hy.1.2 hgp⟩, ?_⟩
-    intro he
-    change z = x at he
-    rw [he, gromovProduct_self_right] at hgp
-    exact (lt_irrefl (0 : ℝ)) hgp
   by_cases hdb : b = μ D
   · refine ⟨D, Subset.rfl, hDsat, hdb.le, ?_, ?_⟩
     · rw [← hdb]
       exact le_self_add
     · intro hdlt
       exact (hdlt.ne hdb).elim
-  have hDb : b < μ D := lt_of_le_of_ne (hD₁ ▸ hxb) hdb
+  have hDb : b < μ D := lt_of_le_of_ne hxb hdb
   let ν := μ.restrict S
   have : IsFiniteMeasure ν :=
     ⟨by rw [Measure.restrict_apply MeasurableSet.univ, univ_inter]; exact hfinite.lt_top⟩
-  have hD_meas : MeasurableSet D := (isClosed_descendants hS r x).measurableSet.diff
-    (measurableSet_singleton x)
   have hDb' : b < ν D := by
-    rw [Measure.restrict_apply hD_meas, inter_eq_left.mpr
-      (sdiff_subset.trans descendants_subset)]
+    rw [Measure.restrict_apply hDmeas, inter_eq_left.mpr hDS]
     exact hDb
-  obtain ⟨K, hKD, hK, hbK⟩ := hD_meas.exists_lt_isCompact hDb'
+  obtain ⟨K, hKD, hK, hbK⟩ := hDmeas.exists_lt_isCompact hDb'
   let U (y : D) : Set X := {z | 0 < gromovProduct x y.val z}
   obtain ⟨t, hKt⟩ := hK.elim_finite_subcover U (fun y => isOpen_positive_gromovProduct x y.val)
       (fun z hz => mem_iUnion.mpr ⟨⟨z, hKD hz⟩, by
         change 0 < gromovProduct x z z
         rw [gromovProduct_self]
-        have hne : z ≠ x := fun he => (hKD hz).2 he
+        have hne : z ≠ x := fun he => hxD (he ▸ hKD hz)
         exact dist_pos.mpr hne.symm⟩)
   let A (y : D) := treeDirection S x y.val
-  have hA (y : D) : μ (A y) ≤ b :=
-    measure_treeDirection_le_of_deepest h μ hconv hx y.property.1.1 y.property.2
-      y.property.1.2 hmax
+  have hA (y : D) : μ (A y) ≤ b := hdir y.val y.property
   have hKA : K ⊆ ⋃ j ∈ t, A j := by
     intro z hz
     obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.mp (hKt hz)
-    exact mem_iUnion₂.mpr ⟨y, hy, (hKD hz).1.1, hzy⟩
+    exact mem_iUnion₂.mpr ⟨y, hy, hDS (hKD hz), hzy⟩
   have hbA : b ≤ μ (⋃ j ∈ t, A j) :=
     (hbK.trans_le ((Measure.restrict_le_self (μ := μ) (s := S)) K)).le.trans (measure_mono hKA)
   obtain ⟨v, hvt, hvlo, hvmin⟩ := exists_minimal_direction_union μ A hbA
@@ -150,7 +136,7 @@ theorem exists_direction_selection
   have hCsat : directionSaturated S x C := by
     intro y z hy hz hgp
     obtain ⟨i, hi, hyi⟩ := mem_iUnion₂.mp hy
-    exact mem_iUnion₂.mpr ⟨i, hi, hz, same_direction_trans h.1 hyi.2 hgp⟩
+    exact mem_iUnion₂.mpr ⟨i, hi, hz, same_direction_trans h4 hyi.2 hgp⟩
   have hvremove (i : D) (hi : i ∈ v) : μ (⋃ j ∈ v.erase i, A j) < b := by
     apply lt_of_not_ge
     intro herase
@@ -187,12 +173,12 @@ theorem exists_direction_selection
         by_cases hzi : z ∈ A i
         · exact Or.inl hzi
         · exact Or.inr ⟨hz, hzi⟩
-    · exact fun _ _ hy hz hgp => ⟨hz, same_direction_trans h.1 hy.2 hgp⟩
+    · exact fun _ _ hy hz hgp => ⟨hz, same_direction_trans h4 hy.2 hgp⟩
     · intro y z hy hz hgp
       refine ⟨hCsat hy.1 hz hgp, ?_⟩
       intro hzA
       obtain ⟨j, _, hyj⟩ := mem_iUnion₂.mp hy.1
-      exact hy.2 ⟨hyj.1, same_direction_trans h.1 hzA.2 (gromovProduct_comm x y z ▸ hgp)⟩
+      exact hy.2 ⟨hyj.1, same_direction_trans h4 hzA.2 (gromovProduct_comm x y z ▸ hgp)⟩
     · apply lt_of_le_of_ne (hA i)
       intro hbi
       have hcard : v.card ≤ 1 := by
@@ -214,6 +200,34 @@ theorem exists_direction_selection
       obtain ⟨j, hj, hzj⟩ := mem_iUnion₂.mp hz.1
       have hji : j ≠ i := fun e => hz.2 (e ▸ hzj)
       exact mem_iUnion₂.mpr ⟨j, Finset.mem_erase.mpr ⟨hji, hj⟩, hzj⟩
+
+/-- Choose whole forward directions at a deepest vertex. If their total strictly exceeds
+the threshold, the selected directions split into two groups strictly below the threshold. -/
+theorem exists_direction_selection
+    (h : TreeMetric X) (μ : Measure X) {S : Set X} (hS : IsClosed S)
+    (hfinite : μ S ≠ ∞) (hconv : ∀ a ∈ S, ∀ b ∈ S, segment a b ⊆ S)
+    {r x : X} (hx : x ∈ S) (hnull : μ {x} = 0) {b : ℝ≥0∞}
+    (hxb : b ≤ μ (descendants S r x))
+    (hmax : ∀ p ∈ S, dist r x < dist r p → μ (descendants S r p) < b) :
+    ∃ A ⊆ descendants S r x \ {x}, directionSaturated S x A ∧ b ≤ μ A ∧ μ A ≤ b + b ∧
+      (b < μ A → ∃ U V : Set X, U ∪ V = A ∧ Disjoint U V ∧
+        directionSaturated S x U ∧ directionSaturated S x V ∧ μ U < b ∧ μ V < b) := by
+  let D := descendants S r x \ {x}
+  have hDmeas : MeasurableSet D :=
+    (isClosed_descendants hS r x).measurableSet.diff (measurableSet_singleton x)
+  have hDsat : directionSaturated S x D := by
+    intro y z hy hz hgp
+    refine ⟨⟨hz, ancestor_of_same_direction h.1 hy.1.2 hgp⟩, ?_⟩
+    intro he
+    change z = x at he
+    rw [he, gromovProduct_self_right] at hgp
+    exact (lt_irrefl (0 : ℝ)) hgp
+  have hDlo : b ≤ μ D := by
+    change b ≤ μ (descendants S r x \ {x})
+    rwa [measure_sdiff_null hnull]
+  exact exists_bounded_direction_selection h.1 μ hfinite hDmeas (fun hx => hx.2 rfl)
+    (sdiff_subset.trans descendants_subset) hDsat hDlo
+    (fun y hy => measure_treeDirection_le_of_deepest h μ hconv hx hy.1.1 hy.2 hy.1.2 hmax)
 
 /-- Cut a compact rooted subtree of finite mass at one point. If each point has mass zero,
 the detached subtree has mass between the target and twice the target. -/

@@ -183,11 +183,15 @@ theorem exists_normalized_prices_of_infeasible [∀ i, Nonempty (C i)]
   refine ⟨fun d => w d / Z, fun i => price i / Z,
     fun d => div_nonneg (hw d) hZ.le, fun i => div_nonneg (hprice i) hZ.le, ?_, ?_, ?_⟩
   · intro j c
-    simp only [div_mul_eq_mul_div, ← Finset.sum_div]
+    rw [show (∑ d, (w d / Z) * a j c d) = (∑ d, w d * a j c d) / Z by
+      simp only [div_eq_mul_inv, Finset.sum_mul]
+      exact Finset.sum_congr rfl fun _ _ => mul_right_comm _ _ _]
     exact div_le_div_of_nonneg_right (hbound j c) hZ.le
-  · simp only [mul_div_assoc, ← Finset.sum_div]
+  · rw [show (∑ i, b i * (price i / Z)) = Z / Z by
+      simp only [Z, div_eq_mul_inv, Finset.sum_mul, mul_assoc]]
     exact div_self hZ.ne'
-  · rw [← Finset.sum_div]
+  · rw [show (∑ d, w d / Z) = (∑ d, w d) / Z by
+      simp only [div_eq_mul_inv, Finset.sum_mul]]
     exact (lt_div_iff₀ hZ).mpr htotal'
 
 end Burning

@@ -34,7 +34,7 @@ theorem same_direction_trans (h : RealTree.FourPoint X) {x y z w : X}
     0 < gromovProduct x y w :=
   (lt_min hyz hzw).trans_le (gromov_min_le_of_fourPoint h x y z w)
 
-private theorem mem_segment_iff_le_gromovProduct (h4 : RealTree.FourPoint X)
+theorem mem_segment_iff_le_gromovProduct (h4 : RealTree.FourPoint X)
     {x y z p : X} (hp : p ∈ segment x y) :
     p ∈ segment x z ↔ dist x p ≤ gromovProduct x y z := by
   rw [mem_segment_iff] at hp ⊢

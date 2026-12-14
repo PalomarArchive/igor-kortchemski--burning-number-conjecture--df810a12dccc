@@ -781,4 +781,115 @@ theorem span_normalized_contour (tree : TreeMetric X) {n : ℕ} (x : Fin (n + 1)
   obtain ⟨w, hw⟩ := span_timedTreeTour_contour tree x
   exact w.normalized_contour hw hcap
 
+private theorem spaced_times_card_mul_le {ι : Type*} [Fintype ι]
+    {a b d : ℝ} (hab : a ≤ b) (hd : 0 ≤ d) (time : ι → ℝ)
+    (hinterval : ∀ i, a ≤ time i ∧ time i + d ≤ b)
+    (hsep : ∀ i j, i ≠ j → d ≤ |time i - time j|) :
+    (Fintype.card ι : ℝ) * d ≤ b - a := by
+  let box (i : ι) := Set.Ioc (time i) (time i + d)
+  have hdis : Pairwise (fun i j => Disjoint (box i) (box j)) := by
+    intro i j hij
+    refine Set.disjoint_left.mpr fun t hi hj => ?_
+    have h := hsep i j hij
+    rcases le_total (time i) (time j) with hh | hh
+    · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hh)] at h
+      linarith [hi.2, hj.1]
+    · rw [abs_of_nonneg (sub_nonneg.mpr hh)] at h
+      linarith [hi.1, hj.2]
+  have hsub : (⋃ i, box i) ⊆ Icc a b := by
+    intro t ht
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp ht
+    exact ⟨(hinterval i).1.trans hi.1.le, hi.2.trans (hinterval i).2⟩
+  have hsum : (∑ _ : ι, ENNReal.ofReal d) ≤ ENNReal.ofReal (b - a) := calc
+    _ = ∑ i, MeasureTheory.volume (box i) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      simp [box, Real.volume_Ioc]
+    _ = MeasureTheory.volume (⋃ i, box i) := by
+      rw [MeasureTheory.measure_iUnion hdis (fun _ => measurableSet_Ioc), tsum_fintype]
+    _ ≤ MeasureTheory.volume (Icc a b) := MeasureTheory.measure_mono hsub
+    _ = _ := Real.volume_Icc
+  rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => hd)] at hsum
+  simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
+    (ENNReal.ofReal_le_ofReal_iff (sub_nonneg.mpr hab)).mp hsum
+
+private theorem card_subtype_ne_real {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) :
+    (Fintype.card {j : ι // j ≠ i} : ℝ) = (Fintype.card ι : ℝ) - 1 := by
+  have hcard : 1 ≤ Fintype.card ι := Fintype.card_pos_iff.mpr ⟨i⟩
+  rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Nat.cast_sub hcard, Nat.cast_one]
+
+/-- Begin at the root and visit a prescribed first mark. The outward and
+return distances and all the gaps between marks fit in twice the length.
+When there are at least two marks the first and last ones are distinct. -/
+theorem span_tour_rooted_gap_bound (tree : TreeMetric X) {n : ℕ} (sample : Fin (n + 1) → X)
+    {ι : Type*} [Fintype ι] (mark : ι → X) (hmark : ∀ i, mark i ∈ span sample)
+    {root : X} (hroot : root ∈ span sample) (first : ι) {gap : ℝ} (hgap : 0 < gap)
+    (hsep : ∀ i j, i ≠ j → gap ≤ dist (mark i) (mark j)) :
+    ∃ last : ι, (1 < Fintype.card ι → first ≠ last) ∧
+      dist root (mark first) + dist root (mark last) +
+        ((Fintype.card ι : ℝ) - 1) * gap ≤ 2 * spanLength sample := by
+  classical
+  obtain ⟨tour, hout, htail⟩ := span_timedTreeTour_via tree sample hroot (hmark first)
+  let a := dist root (mark first)
+  let T := 2 * spanLength sample
+  have htail' : ∀ i, mark i ∈ tour.walk '' Icc a T := by
+    intro i
+    rw [htail]
+    exact hmark i
+  have haT : a ≤ T := by
+    obtain ⟨t, ht, _⟩ := htail' first
+    exact ht.1.trans ht.2
+  have htime (i : ι) : ∃ t ∈ Icc a T, tour.walk t = mark i ∧ (i = first → t = a) := by
+    by_cases h : i = first
+    · exact ⟨a, ⟨le_rfl, haT⟩, hout.2.1.trans (congrArg mark h).symm, fun _ => rfl⟩
+    · obtain ⟨t, ht, hr⟩ := htail' i
+      exact ⟨t, ht, hr, fun hh => (h hh).elim⟩
+  choose time hdomain hvisit hfirst using htime
+  have hspacing (i j : ι) (hij : i ≠ j) : gap ≤ |time i - time j| := by
+    have h := tour.unitSpeed.dist_le_mul (time i) (time j)
+    rw [hvisit, hvisit, Real.dist_eq, NNReal.coe_one, one_mul] at h
+    exact (hsep i j hij).trans h
+  obtain ⟨last, _, hlast⟩ := (Finset.univ : Finset ι).exists_max_image time
+    ⟨first, Finset.mem_univ _⟩
+  have hlastMax (i : ι) : time i ≤ time last := hlast _ (Finset.mem_univ _)
+  have hne (hone : 1 < Fintype.card ι) : first ≠ last := by
+    intro h
+    have : Nontrivial ι := ⟨Fintype.one_lt_card_iff.mp hone⟩
+    obtain ⟨i, hi⟩ := exists_ne first
+    have hle := hlastMax i
+    rw [← h, hfirst first rfl] at hle
+    have heq : time i = a := le_antisymm hle (hdomain i).1
+    have hbad := hspacing i first hi
+    rw [heq, hfirst first rfl, sub_self, abs_zero] at hbad
+    linarith
+  have hbound := spaced_times_card_mul_le (hdomain last).1 hgap.le
+    (fun i : {i : ι // i ≠ last} => time i.val)
+    (fun i => ⟨(hdomain i.val).1, by
+      have h := hspacing i.val last i.property
+      rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (hlastMax i.val))] at h
+      linarith⟩)
+    (fun i j hij => hspacing i.val j.val (fun h => hij (Subtype.ext h)))
+  rw [card_subtype_ne_real last] at hbound
+  have hreturn := tour.dist_le_elapsed (hdomain last).2
+  rw [hvisit last, tour.finish, dist_comm (mark last) root] at hreturn
+  exact ⟨last, hne, by linarith⟩
+
+/-- Force the distance of a prescribed pair into the traversal budget,
+with all remaining cyclic gaps bounded below by the separation. -/
+theorem span_tour_prescribed_pair_gap_bound (tree : TreeMetric X) {n : ℕ}
+    (sample : Fin (n + 1) → X) {ι : Type*} [Fintype ι] (mark : ι → X)
+    (hmark : ∀ i, mark i ∈ span sample) {gap : ℝ} (hgap : 0 < gap)
+    (hsep : ∀ i j, i ≠ j → gap ≤ dist (mark i) (mark j))
+    {i j : ι} (hij : i ≠ j) :
+    dist (mark i) (mark j) + ((Fintype.card ι : ℝ) - 1) * gap ≤ 2 * spanLength sample := by
+  classical
+  let rest := fun a : {a : ι // a ≠ i} => mark a.val
+  obtain ⟨last, _, h⟩ := span_tour_rooted_gap_bound tree sample rest
+    (fun a => hmark a.val) (hmark i) ⟨j, hij.symm⟩ hgap
+    (fun a b hab => hsep a.val b.val (fun h => hab (Subtype.ext h)))
+  have hr := hsep i last.val (last.property.symm)
+  rw [card_subtype_ne_real i] at h
+  dsimp only [rest] at h
+  nlinarith
+
 end Burning

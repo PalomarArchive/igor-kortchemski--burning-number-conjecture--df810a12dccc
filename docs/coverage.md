@@ -9,3 +9,16 @@
   rounding, and concentration argument is still open.
 - Propositions 1.5 and 1.6 are the covering cases. Supporting arguments are in
   the library. Neither proposition has a complete Lean proof.
+
+## Checked proof components
+
+- The finite-span split lemma constructs its one-ball and two-ball covering families.
+- Finite column-cover integrality, sparse deterministic mixture rounding,
+  tail-count matching, and the geometric enlargement of net covers are
+  formalized with their explicit hypotheses.
+- The balanced bounded-length decomposition, exact contour coding, and
+  passage of finite measures and distances to a contour limit are formalized.
+  The exact mass/length identity still uses the explicit mass inequality.
+- The lower-scale recursion, compact-to-atomic mass reduction, and the
+  strict-contact classification are developed in separate modules. Their
+  remaining obligations are tracked by the theorem dependencies.

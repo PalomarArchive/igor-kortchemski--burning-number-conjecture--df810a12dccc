@@ -39,8 +39,9 @@ fidelity:
 review:
   status: "draft"
   reviewers:
-    - "none"
-  notes: "See the local development for the statement-review record."
+    - "GPT-6.3 Astra"
+    - "Gemini 4 Carbon High"
+  notes: "Blind provisional reviews approved the two main statements. The proof review remains incomplete."
 alignment:
   namespace: "Burning"
   statements:

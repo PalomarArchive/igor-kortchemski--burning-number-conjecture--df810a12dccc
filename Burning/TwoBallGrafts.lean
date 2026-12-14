@@ -49,7 +49,7 @@ noncomputable def radiusB (F : GraftFamily ι) : ℝ :=
 
 /-- A left interval of width `w` and a right interval of width `w'` cover every graft.
 The two inequalities are exactly the numerical forms of the two metric-ball inclusions. -/
-def Covers (F : GraftFamily ι) (w w' : ℝ) : Prop :=
+@[expose] def Covers (F : GraftFamily ι) (w w' : ℝ) : Prop :=
   ∀ i, F.position i + F.height i ≤ w ∨
     F.diameter - F.position i + F.height i ≤ w'
 
