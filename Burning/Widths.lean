@@ -557,7 +557,7 @@ theorem exists_distinguished_leaf_two (charge : Fin 2 → ℝ) {L R : ℝ}
 
 /-- The distinguished leaf has rank zero. Positive ranks receive the
 odd widths in order. -/
-noncomputable def chargedLeafWidth {n : ℕ} (rank : Fin n) (charge : ℝ) : ℝ :=
+@[expose] noncomputable def chargedLeafWidth {n : ℕ} (rank : Fin n) (charge : ℝ) : ℝ :=
   if rank.val = 0 then 2 * charge else 2 * (rank.val : ℝ) - 1
 
 private theorem chargedLeafWidth_pos_rank {n : ℕ} {rank : Fin n} {charge : ℝ}

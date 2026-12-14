@@ -15,7 +15,7 @@ open scoped ENNReal Topology
 variable {X ι : Type*} [MetricSpace X]
 
 /-- The finite span of a family indexed by a finite type. -/
-noncomputable def indexedTreeSpan [Fintype ι] (mark : ι → X) : Set X :=
+@[expose] noncomputable def indexedTreeSpan [Fintype ι] (mark : ι → X) : Set X :=
   span (mark ∘ (Fintype.equivFin ι).symm)
 
 /-- Membership in the finite span is witnessed by two marked endpoints. -/
@@ -56,7 +56,7 @@ theorem indexedTreeSpan_convex [Fintype ι] (tree : TreeMetric X) (mark : ι →
     (fun a b => ((treeMetric_iff _).mp tree a b).1) _ hx hy
 
 /-- The hull of all marks except the indicated one. -/
-noncomputable def otherTreeSpan [Fintype ι] [DecidableEq ι] (mark : ι → X) (i : ι) :
+@[expose] noncomputable def otherTreeSpan [Fintype ι] [DecidableEq ι] (mark : ι → X) (i : ι) :
     Set X := indexedTreeSpan (fun j : {j : ι // j ≠ i} => mark j.val)
 
 omit [CompactSpace X] in
@@ -112,13 +112,13 @@ variable [Fintype ι] [DecidableEq ι] {mark : ι → X} {cap : ℝ}
 variable (d : CappedTerminalSites mark cap)
 
 /-- Length of the capped stem. -/
-noncomputable def stemLength (i : ι) : ℝ := dist (mark i) (d.site i)
+@[expose] noncomputable def stemLength (i : ι) : ℝ := dist (mark i) (d.site i)
 
 /-- The closed terminal stem up to its site. -/
-def stem (i : ι) : Set X := segment (mark i) (d.site i)
+@[expose] def stem (i : ι) : Set X := segment (mark i) (d.site i)
 
 /-- The hull of the sites after the terminal stems are removed. -/
-noncomputable def connector : Set X := indexedTreeSpan d.site
+@[expose] noncomputable def connector : Set X := indexedTreeSpan d.site
 
 omit [CompactSpace X] in
 theorem stemLength_le (i : ι) : d.stemLength i ≤ cap := by
@@ -226,7 +226,7 @@ theorem span_eq_connector_union_stems (tree : TreeMetric X)
         rwa [RealTree.segment_comm]))
 
 omit [DecidableEq ι] in
-private theorem indexedTreeSpan_gate_of_marks (tree : TreeMetric X) (sample : ι → X)
+theorem indexedTreeSpan_gate_of_marks (tree : TreeMetric X) (sample : ι → X)
     {x a : X} (ha : a ∈ indexedTreeSpan sample)
     (hgateSample : ∀ i, dist x (sample i) = dist x a + dist a (sample i)) :
     ∀ q ∈ indexedTreeSpan sample, dist x q = dist x a + dist a q := by
@@ -367,12 +367,12 @@ theorem treeProjection_segment_mem (tree : TreeMetric X) {S : Set X}
     (le_antisymm (by linarith [dist_nonneg (x := z) (y := r)]) (dist_triangle _ _ _))
 
 omit [CompactSpace X] in
-private theorem indexedTreeSpan_nonempty [Fintype ι] [Nonempty ι] (mark : ι → X) :
+theorem indexedTreeSpan_nonempty [Fintype ι] [Nonempty ι] (mark : ι → X) :
     (indexedTreeSpan mark).Nonempty :=
   Nonempty.elim ‹Nonempty ι› (fun i => ⟨mark i, indexedTreeSpan_mark_mem mark i⟩)
 
 /-- Projection onto the hull of the marks. -/
-noncomputable def markedTreeProjection [Fintype ι] [Nonempty ι] (tree : TreeMetric X)
+@[expose] noncomputable def markedTreeProjection [Fintype ι] [Nonempty ι] (tree : TreeMetric X)
     (mark : ι → X) : X → X :=
   treeProjection tree (indexedTreeSpan_isCompact tree mark) (indexedTreeSpan_nonempty mark)
     (indexedTreeSpan_convex tree mark)
@@ -406,13 +406,13 @@ variable (d : CappedTerminalSites mark cap)
 
 /-- The private tree contains the closed stem and the grafts whose
 attachment on the marked hull is strictly beyond the site. -/
-noncomputable def privateTree (tree : TreeMetric X) (ambient : Set X) (i : ι) : Set X :=
+@[expose] noncomputable def privateTree (tree : TreeMetric X) (ambient : Set X) (i : ι) : Set X :=
   {x ∈ ambient | markedTreeProjection tree mark x ∈ d.stem i ∧
     (markedTreeProjection tree mark x = d.site i → x = d.site i)}
 
 /-- The rest of the ambient tree, including the grafts attached directly
 to the connecting span. -/
-noncomputable def connectorWithGrafts (tree : TreeMetric X) (ambient : Set X) : Set X :=
+@[expose] noncomputable def connectorWithGrafts (tree : TreeMetric X) (ambient : Set X) : Set X :=
   {x ∈ ambient | markedTreeProjection tree mark x ∈ d.connector}
 
 theorem stem_subset_privateTree (tree : TreeMetric X) {ambient : Set X}
@@ -823,7 +823,7 @@ theorem terminal_sites_length_budget [Nontrivial ι] (tree : TreeMetric X) {ambi
   refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
 omit [MetricSpace X] [CompactSpace X] [BorelSpace X] in
-private theorem measureReal_diff_eq_sub_of_subset {μ : Measure X} {A B : Set X}
+theorem measureReal_diff_eq_sub_of_subset {μ : Measure X} {A B : Set X}
     (hsub : B ⊆ A) (hB : MeasurableSet B) (hA : μ A ≠ ⊤) :
     (μ (A \ B)).toReal = (μ A).toReal - (μ B).toReal := by
   have hdis : Disjoint (A \ B) B := Set.disjoint_left.mpr fun _ h h' => h.2 h'
@@ -894,6 +894,100 @@ theorem sum_privateTree_off_length_le (tree : TreeMetric X) {ambient : Set X}
   rw [ENNReal.toReal_sum (fun i _ => hfin' i),
     measureReal_diff_eq_sub_of_subset hF hFmeas hfinite] at hreal
   simpa only [off, μ, d.privateTree_off_length tree hF hfinite] using hreal
+
+omit [MeasurableSpace X] [BorelSpace X] [CompactSpace X] [Nonempty ι] in
+/-- The site balls clipped to the connecting span, with radii equal to
+the stem deficits. -/
+@[expose] noncomputable def siteBalls : Set X :=
+  ⋃ i, closedBall (d.site i) (cap - d.stemLength i) ∩ d.connector
+
+omit [Nonempty ι] in
+/-- The site balls pay for at least twice the total deficit, so at most
+`E-Z` of the connecting span lies outside all of them. -/
+theorem connector_length_off_siteBalls_le (tree : TreeMetric X)
+    (hsep : ∀ i j, i ≠ j → 2 * cap < dist (mark i) (mark j)) :
+    (RealTree.lengthMeasure X (d.connector \ d.siteBalls)).toReal ≤
+      (RealTree.lengthMeasure X (indexedTreeSpan mark)).toReal - (Fintype.card ι : ℝ) * cap -
+        ∑ i, (cap - d.stemLength i) := by
+  let μ := RealTree.lengthMeasure X
+  let z (i : ι) := cap - d.stemLength i
+  let ball (i : ι) := closedBall (d.site i) (z i) ∩ d.connector
+  have hz (i : ι) : 0 ≤ z i := sub_nonneg.mpr (d.stemLength_le i)
+  have hdis : Pairwise (fun i j => Disjoint (ball i) (ball j)) := by
+    intro i j hij
+    refine Set.disjoint_left.mpr fun x hx hy => ?_
+    have h := d.site_distance_gt_deficits tree hsep hij
+    change z i + z j < dist (d.site i) (d.site j) at h
+    linarith [mem_closedBall.mp hx.1, mem_closedBall.mp hy.1,
+      dist_triangle (d.site i) x (d.site j), dist_comm (d.site i) x]
+  have hlower (i : ι) : ENNReal.ofReal (2 * z i) ≤ μ (ball i) := by
+    by_cases h : 0 < z i
+    · obtain ⟨j, k, hji, hki, _, hs⟩ := d.short_site_between_other_sites tree hsep i (by
+        change 0 < cap - d.stemLength i at h
+        linarith)
+      have hleft : z i ≤ dist (d.site i) (d.site j) := by
+        have h : z i + z j < dist (d.site i) (d.site j) := d.site_distance_gt_deficits tree hsep hji.symm
+        linarith [hz j]
+      have hright : z i ≤ dist (d.site i) (d.site k) := by
+        have h : z i + z k < dist (d.site i) (d.site k) := d.site_distance_gt_deficits tree hsep hki.symm
+        linarith [hz k]
+      exact lengthMeasure_ball_inter_ge_of_two_sides tree (indexedTreeSpan_convex tree d.site)
+        (indexedTreeSpan_mark_mem d.site j) (indexedTreeSpan_mark_mem d.site k)
+        (indexedTreeSpan_mark_mem d.site i) hs (hz i) hleft hright
+    · have hzero : z i = 0 := le_antisymm (le_of_not_gt h) (hz i)
+      simp [hzero]
+  have hMeas (i : ι) : MeasurableSet (ball i) :=
+    isClosed_closedBall.measurableSet.inter (indexedTreeSpan_isCompact tree d.site).isClosed.measurableSet
+  have hsub : d.siteBalls ⊆ d.connector := iUnion_subset fun _ _ h => h.2
+  have hKfin : μ d.connector ≠ ⊤ := indexedTreeSpan_lengthMeasure_ne_top tree d.site
+  have hfin : μ d.siteBalls ≠ ⊤ := ne_top_of_le_ne_top hKfin (measure_mono hsub)
+  have hSum : (∑ i, ENNReal.ofReal (2 * z i)) ≤ μ d.siteBalls := calc
+    _ ≤ ∑ i, μ (ball i) := Finset.sum_le_sum fun i _ => hlower i
+    _ = _ := by
+      change (∑ i, μ (ball i)) = μ (⋃ i, ball i)
+      rw [measure_iUnion hdis hMeas, tsum_fintype]
+  have hz' (i : ι) : 0 ≤ 2 * z i := by linarith [hz i]
+  rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => hz' i)] at hSum
+  have hSum' := (ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg).mp
+    (hSum.trans_eq (ENNReal.ofReal_toReal hfin).symm)
+  rw [← Finset.mul_sum] at hSum'
+  have hOther := measureReal_diff_eq_sub_of_subset hsub (MeasurableSet.iUnion hMeas) hKfin
+  have hLen := d.connector_length_add_stems tree hsep
+  have hZ : (∑ i, z i) = (Fintype.card ι : ℝ) * cap - (∑ i, d.stemLength i) := by
+    simp [z, Finset.sum_sub_distrib, nsmul_eq_mul]
+  change _ ≤ (RealTree.lengthMeasure X (indexedTreeSpan mark)).toReal - _ - (∑ i, z i)
+  rw [hOther]
+  linarith
+
+/-- The central graft length and the private tree lengths account for
+all the length of the ambient tree. -/
+theorem ambient_length_add_privateTrees (tree : TreeMetric X) {ambient : Set X}
+    (hT : IsCompact ambient) (hF : indexedTreeSpan mark ⊆ ambient)
+    (hfinite : RealTree.lengthMeasure X ambient ≠ ⊤)
+    (hsep : ∀ i j, i ≠ j → 2 * cap < dist (mark i) (mark j)) :
+    (RealTree.lengthMeasure X ambient).toReal =
+      (RealTree.lengthMeasure X (d.connectorWithGrafts tree ambient)).toReal +
+        ∑ i, (RealTree.lengthMeasure X (d.privateTree tree ambient i)).toReal := by
+  let μ := RealTree.lengthMeasure X
+  let C := d.connectorWithGrafts tree ambient
+  let P (i : ι) := d.privateTree tree ambient i
+  have hmeas (i : ι) : MeasurableSet (P i) := (d.privateTree_isCompact tree hT i).isClosed.measurableSet
+  have hUnion := measure_union_add_inter (μ := μ) C (MeasurableSet.iUnion hmeas)
+  have hinter : μ (C ∩ ⋃ i, P i) = 0 := by
+    have hsub : C ∩ ⋃ i, P i ⊆ ⋃ i, ({d.site i} : Set X) := by
+      rintro x ⟨hx, hx'⟩
+      obtain ⟨i, hi⟩ := mem_iUnion.mp hx'
+      have h : x ∈ C ∩ P i := ⟨hx, hi⟩
+      change x ∈ d.connectorWithGrafts tree ambient ∩ d.privateTree tree ambient i at h
+      rw [d.connectorWithGrafts_inter_privateTree tree hF hsep i] at h
+      exact mem_iUnion_of_mem i h
+    exact measure_mono_null hsub (measure_iUnion_null fun i => skeletal_length_singleton tree (d.site i))
+  rw [← d.ambient_eq_connectorWithGrafts_union_privateTrees tree hsep, hinter, add_zero,
+    measure_iUnion (d.privateTree_pairwise_disjoint tree hsep) hmeas, tsum_fintype] at hUnion
+  have hCfin : μ C ≠ ⊤ := ne_top_of_le_ne_top hfinite (measure_mono fun _ h => h.1)
+  have hPfin (i : ι) : μ (P i) ≠ ⊤ := ne_top_of_le_ne_top hfinite (measure_mono fun _ h => h.1)
+  have hsum : (∑ i, μ (P i)) ≠ ⊤ := ENNReal.sum_ne_top.mpr fun i _ => hPfin i
+  rw [hUnion, ENNReal.toReal_add hCfin hsum, ENNReal.toReal_sum fun i _ => hPfin i]
 
 omit [MeasurableSpace X] [BorelSpace X] [CompactSpace X] in
 private theorem segment_mem_from_root_to_one_side (tree : RealTree.FourPoint X)

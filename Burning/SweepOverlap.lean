@@ -441,4 +441,20 @@ theorem exists_oddWidth_candidateContribution_le {k h c x : ℝ} (labels : Finse
 
 end SweepOverlap
 
+namespace ShallowSweepFamily
+
+open SweepOverlap
+
+variable {ι : Type*} [Fintype ι] {H : ℝ} (F : ShallowSweepFamily ι H)
+
+theorem overlapCost_eq_sum_contribution (s : Finset ι) (c : ℝ) (j : ℕ) :
+    F.overlapCost s (c + oddWidth j) =
+      ∑ i ∈ s, candidateContribution c (F.position i) (F.height i) (oddWidth j) := by
+  classical
+  unfold overlapCost straddling
+  rw [Finset.sum_filter]
+  rfl
+
+end ShallowSweepFamily
+
 end Burning

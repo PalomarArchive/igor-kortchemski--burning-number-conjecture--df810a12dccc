@@ -29,7 +29,7 @@ namespace ShallowDiameter
 variable {S : Set X} {D H : ℝ} (A : ShallowDiameter (ι := ι) S D H)
 
 /-- The interval between the current frontiers, with the grafts still in play. -/
-def remainder (s : Finset ι) (c d : ℝ) : Set X :=
+@[expose] def remainder (s : Finset ι) (c d : ℝ) : Set X :=
   A.line '' Icc c d ∪ ⋃ i ∈ s, A.graft i
 
 /-- A ball at the midpoint covers any graft whose padded coordinate lies
@@ -105,7 +105,7 @@ theorem remainder_subset_ball {s : Finset ι} {c d w : ℝ} (hc : 0 ≤ c) (hd :
 
 /-- Reversing the diameter allows the same left-to-right argument to be used
 for a sweep started at the other end. -/
-def reverse : ShallowDiameter (ι := ι) S D H where
+@[expose] def reverse : ShallowDiameter (ι := ι) S D H where
   position i := D - A.position i
   height := A.height
   height_nonneg := A.height_nonneg

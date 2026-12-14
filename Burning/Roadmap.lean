@@ -1,5 +1,5 @@
 /-
-Executable interfaces for the graph and compact-tree covering statements.
+Executable interfaces for the roadmap of burning_v2.tex, §§1.1–1.3.
 The two targets are propositions. The implications below are conditional.
 -/
 module

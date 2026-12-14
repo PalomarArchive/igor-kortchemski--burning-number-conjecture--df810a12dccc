@@ -15,7 +15,7 @@ open scoped ENNReal
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- Skeletal length in the distance normalization by the positive rank `k`. -/
-noncomputable def normalizedLength (S : Set X) (k : ℕ) : ℝ :=
+@[expose] noncomputable def normalizedLength (S : Set X) (k : ℕ) : ℝ :=
   (RealTree.lengthMeasure X S).toReal / (k : ℝ)
 
 variable [CompactSpace X]
