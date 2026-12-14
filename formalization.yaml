@@ -1,78 +1,111 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# Publication metadata still requires the formalizer and maintainer bylines and
-# the code license.
-version: "v0.4"
+version: v0.4
 project:
-  name: "The burning number conjecture for sufficiently large graphs"
+  name: "The burning number conjecture is true for sufficiently large graphs"
   description: >-
-    Lean development for the eventual burning bound of finite connected graphs
-    and the associated covering problem for compact real trees.
+    Lean 4 formalization of the two main results of the manuscript "The burning
+    number conjecture is true for sufficiently large graphs", in its version
+    with explicit thresholds. Theorem 1.1: every finite connected graph on n
+    vertices with n > (10^87 - 1)^2 has burning number at most the ceiling of
+    the square root of n. Theorem 1.2: for every integer k >= 10^87, every
+    nonempty compact real tree of length at most k^2 is covered by k closed
+    balls with centres in the tree and radii j + 1/2 for 0 <= j < k. Both are
+    proved, along with the 17 other numbered results of the manuscript that
+    their proof uses, and compared with a Mathlib-only statement file.
+  authors:
+    - Igor Kortchemski
+  license: Apache-2.0
+  responsible_maintainers:
+    - Igor Kortchemski
 classification:
-  arxiv: ["math.CO", "math.LO"]
-  msc2020: ["05C12", "05C05", "03B35"]
+  arxiv: [math.CO, math.LO]
+  msc2020: [05C12, 05C05, 03B35]
 sources:
-  - title: "The burning number conjecture for sufficiently large graphs"
-    type: "manuscript"
-    relationship: "formalizes"
+  - title: "The burning number conjecture is true for sufficiently large graphs"
+    type: manuscript
+    relationship: formalizes
+    note: >-
+      Version with the explicit thresholds k >= 10^87 and n > (10^87 - 1)^2,
+      LaTeX source SHA-256
+      c3cbec477543dd773ddf99c332014e43d9fe2f0551c4b17d252cb882199a762e. The
+      manuscript is not redistributed in this repository and is not covered by
+      the code license.
+related_formalizations:
+  - id: https://github.com/igor-kortchemski/random-trees-lean
+    relationship: uses
+    note: >-
+      The random-trees library by Igor Kortchemski (Apache-2.0), a Lake Git
+      dependency pinned at commit 3fe0ebb65a83f140bcdc288df6a00d659476cba3,
+      for compact real trees, their length measure and finite spans.
 status:
   scope: >-
-    The Solution proves Theorems 1.1 and 1.2. The development includes their
-    finite-graph realization, compactness reduction, eventual geometric
-    alternative, and two covering cases.
+    Theorems 1.1 and 1.2 are proved and are the two declarations compared by
+    comparator.json. The other numbered results used by their proof
+    (Propositions 1.3 and 1.4; Lemmas 2.1-2.2, 3.1-3.2, 4.1-4.3, 6.1-6.4,
+    A.1 and B.1-B.3) are proved in the library; docs/coverage.md maps each to
+    its declarations. Lemma A.1 is proved for pieces of one tree, the case
+    the main proof uses, inside the rounding theorem rather than as a separate
+    statement. The sharpness of both bounds, for paths and intervals, is not
+    formalized.
   sorry_count: 0
   sorry_in_definitions: 0
-  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  axioms: [propext, Classical.choice, Quot.sound]
   main_results:
-    - declaration: "Burning.theorem_1_1"
-      file: "Solution.lean"
+    - declaration: Burning.theorem_1_1_explicit
+      file: Solution.lean
       sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-      comparator_config: "comparator.json"
-    - declaration: "Burning.theorem_1_2"
-      file: "Solution.lean"
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: comparator.json
+    - declaration: Burning.theorem_1_2_explicit
+      file: Solution.lean
       sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-      comparator_config: "comparator.json"
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: comparator.json
 automation:
   methods:
-    - method: "agent"
-      models: ["Kimi K3.1 Pro", "Codex"]
+    - method: agent
+      models: ["Codex", "Kimi K3.1 Pro", "GPT-6.2 Sol", "Claude Opus 5.5", "Claude Sonnet", "Gemini Carbon"]
       framework: "Lean autoformalization skills"
       tool_setup: "Lean 4, Mathlib and the random-trees library"
-      cost:
-        wall_time: "not tracked"
-        spend_usd: "subscription-based"
-        hardware: "local machine and model APIs"
-        prompting_notes: "Independently checked proof modules"
-  spend_usd: "subscription-based"
-  notes: "The Lean kernel checks the compiled modules."
+      prompting_notes: >-
+        Codex, Kimi K3.1 Pro and GPT-6.2 Sol wrote the proofs as bounded
+        tasks. Claude Code coordinated the campaign, integrated each result
+        after a strict build and an axiom check, and had it audited by a model
+        of another family.
+  notes: "The Lean kernel checks the compiled modules; Comparator checks the two exported statements."
 fidelity:
   divergences: >-
-    The compact-tree statement uses the four-point and midpoint characterization
-    and expresses the length bound through finite spans. The graph statement
-    defines burning by reachability from indexed ignition vertices.
+    A compact real tree is encoded by the four-point condition and the
+    existence of midpoints, equivalent to the unique-arc definition on compact
+    spaces (proved in Burning/TreeBridge.lean). The length bound is stated for
+    the subtree spanned by every finite tuple of points. The burning number is
+    the least length of an ignition sequence in which the fire started at step
+    i spreads for k - 1 - i further steps. Theorem 1.2 quantifies over metric
+    spaces in an arbitrary universe.
 review:
-  status: "agent-reviewed"
+  status: agent-reviewed
   reviewers:
-    - "GPT-6.3 Astra"
-    - "Gemini 4 Carbon High"
+    - "Gemini Carbon"
+    - "GPT-6.2 Sol"
+    - "Claude Sonnet"
   notes: >-
-    Independent provisional agent reviews approved the two main statements
-    before the final proof assembly. The December 2026 local strict build and
-    Comparator checks covered 155796048ca137b41d7660393265e474537e2435. Lean,
-    NanoDa, and the bundled con-ron checker accepted the Solution export.
-    Human ratification and the full Palomar preflight are pending.
+    Gemini Carbon reviewed both statements before the proof assembly, a blind
+    read-back of each was compared with the manuscript, and the author
+    approved them on 14 December 2026. GPT-6.2 Sol independently audited the
+    final statements and their definitions, and a Claude reviewer audited the
+    correspondence of the 19 numbered results. The manuscript has not yet been
+    checked by an independent human referee.
 alignment:
-  namespace: "Burning"
+  namespace: Burning
   statements:
     - source: "Theorem 1.1"
-      lean: "Burning.theorem_1_1"
-      module: "Solution"
-      status: "proved"
-      note: "Finite graph realization and rounding reduce the graph bound to the compact-tree covering theorem."
+      lean: Burning.theorem_1_1_explicit
+      module: Solution
+      status: proved
+      note: "Reduced to Theorem 1.2 by realizing a spanning tree of the graph as a metric tree."
     - source: "Theorem 1.2"
-      lean: "Burning.theorem_1_2"
-      module: "Solution"
-      status: "proved"
-      note: "The geometric alternative and both finite-tree cases give the compact-tree cover."
-acknowledgements: "Lean, Mathlib and random-trees-lean."
+      lean: Burning.theorem_1_2_explicit
+      module: Solution
+      status: proved
+      note: "Section 8 and Appendices A and B give the cover of every finite tree; compactness gives the general case."
+acknowledgements: "Lean, Mathlib and the random-trees library."
